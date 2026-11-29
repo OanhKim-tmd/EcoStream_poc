@@ -15,6 +15,20 @@ services:
       # Bắt buộc: đặt trong môi trường hoặc tệp .env cạnh docker-compose.yml (không commit tệp này)
       - ECOSTREAM_API_KEY=${ECOSTREAM_API_KEY:?Đặt ECOSTREAM_API_KEY (≥16 ký tự)}
       - ECOSTREAM_ENCRYPTION_KEY=${ECOSTREAM_ENCRYPTION_KEY:?Đặt ECOSTREAM_ENCRYPTION_KEY}
+      # Mã truy cập theo doanh nghiệp: "org_a:khoa_a,org_b:khoa_b" (mỗi khóa ≥12 ký tự)
+      - ECOSTREAM_ORG_KEYS=${ECOSTREAM_ORG_KEYS:-}
+      - ECOSTREAM_RUNS_DIR=/app/runs
+      # AI (tùy chọn). Không đặt khóa thì app chạy đầy đủ luồng không AI.
+      - AI_ENABLED=${AI_ENABLED:-false}
+      - AI_PRIMARY_PROVIDER=${AI_PRIMARY_PROVIDER:-gemini}
+      - AI_FALLBACK_PROVIDER=${AI_FALLBACK_PROVIDER:-groq}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - AI_VISION_MODEL=${AI_VISION_MODEL:-gemini-2.5-flash}
+      - AI_FAST_MODEL=${AI_FAST_MODEL:-gemini-2.5-flash-lite}
+      - AI_REPORT_MODEL=${AI_REPORT_MODEL:-gemini-2.5-flash}
+      - AI_FREE_TIER=${AI_FREE_TIER:-true}
+      - AI_DEMO_CACHE=${AI_DEMO_CACHE:-true}
     volumes:
       # Thư mục này phải ghi được bởi user uid 1000 trong container
       - ./runs:/app/runs

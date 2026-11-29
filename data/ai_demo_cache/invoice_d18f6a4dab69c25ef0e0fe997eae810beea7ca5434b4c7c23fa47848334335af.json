@@ -1,0 +1,14 @@
+{
+  "document_type": "electricity_invoice",
+  "billing_period": "2026-04",
+  "items": [
+    {
+      "raw_description": "Cộng điện năng tác dụng (Ap) - điện mua lưới",
+      "quantity": 47600.0,
+      "unit": "kWh",
+      "confidence": "high",
+      "source_location": "Trang 1, dòng Cộng điện năng tác dụng",
+      "needs_review": false
+    }
+  ]
+}

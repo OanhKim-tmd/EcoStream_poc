@@ -26,7 +26,8 @@ class TestPipelineIntegration(unittest.TestCase):
 
     def test_ui_has_no_paywall_or_external_cdn(self):
         """No license, tier or watermark markers; no external CDN in the shipped page."""
-        for path in ("/api/auth/login", "/api/license/verify", "/api/settings/ai"):
+        # /api/auth/login exists for org access keys (web deployment), not for a paid tier.
+        for path in ("/api/license/verify", "/api/settings/ai"):
             self.assertIn(self.client.post(path, json={}).status_code, (404, 405))
         page = self.client.get("/").text
         for marker in ("ECO-PRO-2026", "handleProDownload", "Mở khóa", "cdn.tailwindcss.com", "fonts.googleapis.com"):

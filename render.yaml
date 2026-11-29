@@ -2,16 +2,52 @@ services:
   - type: web
     name: ecostream-ai-carbon
     runtime: docker
+    # Gói free KHÔNG có ổ đĩa bền vững: runs/ và cache AI mất khi restart/deploy.
+    # Dùng gói có Disk (bỏ comment khối disk) để giữ dữ liệu.
     plan: free
     autoDeploy: true
+    # disk:
+    #   name: ecostream-data
+    #   mountPath: /data
+    #   sizeGB: 1
     envVars:
       - key: PORT
         value: 8000
-      - key: PYTHON_VERSION
-        value: 3.11.0
+      - key: ECOSTREAM_RUNS_DIR
+        value: /data/runs
+      - key: ECOSTREAM_TRUST_PROXY
+        value: "true"
       # Bắt buộc: đặt giá trị trong Render dashboard (Environment), không ghi vào file này
       - key: ECOSTREAM_API_KEY
         sync: false
       - key: ECOSTREAM_ENCRYPTION_KEY
         sync: false
-
+      - key: ECOSTREAM_ORG_KEYS
+        sync: false
+      - key: ECOSTREAM_ALLOWED_ORIGINS
+        sync: false
+      # AI (tùy chọn)
+      - key: AI_ENABLED
+        value: "true"
+      - key: AI_PRIMARY_PROVIDER
+        value: gemini
+      - key: AI_FALLBACK_PROVIDER
+        value: groq
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: AI_VISION_MODEL
+        value: gemini-2.5-flash
+      - key: AI_FAST_MODEL
+        value: gemini-2.5-flash-lite
+      - key: AI_REPORT_MODEL
+        value: gemini-2.5-flash
+      - key: AI_FREE_TIER
+        value: "true"
+      - key: AI_DEMO_CACHE
+        value: "true"
+      - key: AI_MAX_CALLS_PER_ORG_PER_DAY
+        value: "50"
+      - key: AI_MAX_CALLS_PER_IP_PER_HOUR
+        value: "20"

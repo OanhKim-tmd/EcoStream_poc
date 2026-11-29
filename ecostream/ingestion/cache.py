@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-import sys
 import hashlib
 from typing import Optional
 from cryptography.fernet import Fernet, InvalidToken
@@ -14,18 +13,9 @@ class IngestionCache:
 
     def __init__(self, cache_dir: Optional[str] = None):
         if cache_dir is None:
-            if getattr(sys, "frozen", False):
-                if sys.platform == "darwin":
-                    user_root = os.path.expanduser("~/Library/Application Support/EcoStream")
-                elif sys.platform == "win32":
-                    user_root = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "EcoStream")
-                else:
-                    user_root = os.path.expanduser("~/.ecostream")
-                cache_dir = os.path.join(user_root, "cache")
-            else:
-                base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-                # Cache is generated runtime data, never project reference material.
-                cache_dir = os.path.join(base_dir, ".cache", "ecostream", "ingestion")
+            base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+            # Cache is generated runtime data, never project reference material.
+            cache_dir = os.path.join(base_dir, ".cache", "ecostream", "ingestion")
         self.cache_dir = cache_dir
         os.makedirs(self.cache_dir, exist_ok=True)
         # Deployment cache is encrypted with the stable deployment key. On local runs

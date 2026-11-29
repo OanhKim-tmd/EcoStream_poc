@@ -98,6 +98,30 @@
         /* Results charts */
         .bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .3rem; flex: 1; min-width: 0; height: 100%; }
         .bar-stack { width: 70%; max-width: 26px; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column-reverse; background: #edf5e9; }
+
+        /* AI: cells filled by AI (blue), cells to check (yellow), approved (soft green outline) */
+        input.ai-cell { background: #e0f2fe !important; border-color: #7dd3fc !important; }
+        input.ai-review { background: #fef9c3 !important; border-color: #facc15 !important; }
+        input.ai-approved { box-shadow: inset 0 0 0 1px #4b9b60; }
+        .ai-legend-swatch { display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; vertical-align: -2px; margin-right: .3rem; border: 1px solid; }
+        .ai-panel { border-radius: .75rem; border: 1px solid #bae6fd; background: #f0f9ff; padding: .85rem; font-size: .75rem; color: #0c4a6e; }
+        .ai-warn { border-radius: .75rem; border: 1px solid #fde68a; background: #fffbeb; padding: .85rem; font-size: .75rem; color: #78350f; }
+        .ai-btn { padding: .35rem .75rem; border-radius: .5rem; font-size: .75rem; font-weight: 600; border: 1px solid #7dd3fc; background: #fff; color: #075985; cursor: pointer; }
+        .ai-btn:hover { background: #e0f2fe; }
+        .ai-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .ai-table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+        .ai-table th, .ai-table td { border-top: 1px solid #e0f2fe; padding: .35rem .4rem; text-align: left; vertical-align: top; }
+        .ai-table th { font-weight: 600; color: #075985; }
+        .audit-card { border-radius: .65rem; padding: .6rem .75rem; border: 1px solid; margin-top: .5rem; }
+        .audit-card.sev-high { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; }
+        .audit-card.sev-medium { background: #fffbeb; border-color: #fde68a; color: #78350f; }
+        .audit-card.sev-low { background: #f8fafc; border-color: #e2e8f0; color: #334155; }
+        .ai-badge { display: inline-block; padding: .1rem .45rem; border-radius: 999px; font-size: .65rem; font-weight: 700; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .ai-switch { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; font-weight: 600; }
+        .login-overlay { position: fixed; inset: 0; background: rgba(15, 40, 25, .55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+        .login-overlay.hidden { display: none; }
+        .login-card { background: #fff; border-radius: 1.25rem; padding: 1.75rem; width: 100%; max-width: 380px; box-shadow: 0 24px 70px rgba(0,0,0,.25); }
+        .login-card input { width: 100%; border: 1px solid #cce5c0; border-radius: .6rem; padding: .6rem .75rem; font-size: .875rem; margin-top: .75rem; }
     </style>
 </head>
 <body class="antialiased bg-[#eaf3eb] lg:p-5 selection:bg-[#d2f0b7] selection:text-[#123b2b]">
@@ -138,9 +162,11 @@
             <div class="rounded-2xl bg-white/75 border border-[#d4e7d6] p-4 text-xs leading-relaxed">
                 <div class="flex items-center gap-2 font-semibold text-[#2f7a4a]">
                     <span class="w-2 h-2 rounded-full bg-[#4b9b60]"></span>
-                    Chạy cục bộ
+                    EcoStream Web
                 </div>
-                <p class="mt-1.5 text-[#527861]">Chứng từ được xử lý ngay trên máy này, không gửi ra Internet.</p>
+                <p class="mt-1.5 text-[#527861]">Chứng từ được lưu mã hóa trên máy chủ EcoStream. Phép tính phát thải luôn do phần mềm thực hiện.</p>
+                <p id="sideAiStatus" class="mt-1.5 text-[#527861]">AI: đang kiểm tra…</p>
+                <button type="button" id="btnLogout" onclick="logout()" class="hidden mt-2 text-[11px] font-semibold text-[#235f3a] underline">Đăng xuất</button>
             </div>
         </div>
     </aside>
@@ -156,8 +182,8 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span id="topbarFacility" class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-[#d4e7d6] text-xs font-medium text-[#315b43] max-w-[280px] truncate">Chưa có cơ sở</span>
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e5f2e5] text-[11px] font-semibold text-[#2f7a4a]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#4b9b60]"></span>Offline
+                <span id="aiChip" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e5f2e5] text-[11px] font-semibold text-[#2f7a4a]">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#4b9b60]"></span><span id="aiChipText">AI: …</span>
                 </span>
             </div>
         </header>
@@ -214,19 +240,19 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label for="contactNameInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Họ và tên</label>
-                            <input type="text" id="contactNameInput" name="contact_name" placeholder="Nguyễn Thu Trang" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="contactNameInput" name="contact_name" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                         <div>
                             <label for="contactRoleInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Chức vụ / Bộ phận</label>
-                            <input type="text" id="contactRoleInput" name="contact_role" placeholder="Phụ trách HSE / Kỹ thuật" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="contactRoleInput" name="contact_role" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                         <div>
                             <label for="contactPhoneInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Điện thoại</label>
-                            <input type="text" id="contactPhoneInput" name="contact_phone" placeholder="0912 345 678" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="contactPhoneInput" name="contact_phone" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                         <div>
                             <label for="contactEmailInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Email</label>
-                            <input type="email" id="contactEmailInput" name="contact_email" placeholder="hse@doanhnghiep.vn" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="email" id="contactEmailInput" name="contact_email" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                     </div>
                 </div>
@@ -237,7 +263,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="sm:col-span-2">
                             <label for="locationInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">1. Tên cơ sở <span class="text-red-600">*</span></label>
-                            <input type="text" id="locationInput" name="location" placeholder="Nhà máy May & Năng lượng Hà Nam" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white" required>
+                            <input type="text" id="locationInput" name="location" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white" required>
                         </div>
                         <div>
                             <label for="periodInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Năm kiểm kê <span class="text-red-600">*</span></label>
@@ -246,28 +272,28 @@
                     </div>
                     <div>
                         <label for="companyInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Đơn vị chủ quản <span class="text-[#6a8978] font-normal">(để trống nếu trùng Tên cơ sở)</span></label>
-                        <input type="text" id="companyInput" name="company" placeholder="Công ty Cổ phần..." class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                        <input type="text" id="companyInput" name="company" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                     </div>
                     <div>
                         <label for="facilityAddressInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Địa chỉ</label>
-                        <input type="text" id="facilityAddressInput" name="facility_address" placeholder="Lô CN-08, KCN..." class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                        <input type="text" id="facilityAddressInput" name="facility_address" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label for="facilityPhoneInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Điện thoại cơ sở</label>
-                            <input type="text" id="facilityPhoneInput" name="facility_phone" placeholder="024 3888 9999" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="facilityPhoneInput" name="facility_phone" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                         <div>
                             <label for="facilityEmailInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Email cơ sở</label>
-                            <input type="email" id="facilityEmailInput" name="facility_email" placeholder="info@doanhnghiep.vn" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="email" id="facilityEmailInput" name="facility_email" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                         <div>
                             <label for="legalRepInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Người đại diện pháp luật</label>
-                            <input type="text" id="legalRepInput" name="legal_representative" placeholder="Trần Đình Minh" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="legalRepInput" name="legal_representative" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                         <div>
                             <label for="legalRepTitleInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Chức danh</label>
-                            <input type="text" id="legalRepTitleInput" name="legal_rep_title" placeholder="Tổng Giám đốc" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="legalRepTitleInput" name="legal_rep_title" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                     </div>
                 </div>
@@ -277,12 +303,12 @@
                     <h2 class="text-xs font-bold uppercase tracking-wider text-[#183026]">Phần II. Ngành nghề & hoạt động</h2>
                     <div>
                         <label for="industrySectorInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Ngành nghề sản xuất / Loại hình kinh doanh</label>
-                        <input type="text" id="industrySectorInput" name="industry_sector" placeholder="Sản xuất hàng may mặc..." class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                        <input type="text" id="industrySectorInput" name="industry_sector" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label for="operatingStatusInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Tình trạng hoạt động</label>
-                            <input type="text" id="operatingStatusInput" name="operating_status" list="operatingStatusOptions" placeholder="Đang hoạt động" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="operatingStatusInput" name="operating_status" list="operatingStatusOptions" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                             <datalist id="operatingStatusOptions">
                                 <option value="Đang hoạt động">
                                 <option value="Hoạt động ổn định 3 ca">
@@ -293,7 +319,7 @@
                         </div>
                         <div>
                             <label for="startYearInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Năm bắt đầu hoạt động</label>
-                            <input type="text" id="startYearInput" name="start_year" maxlength="20" placeholder="2018" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="startYearInput" name="start_year" maxlength="20" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                     </div>
                 </div>
@@ -302,7 +328,7 @@
                 <div class="rounded-xl border border-[#e2f0db] bg-white p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                     <div class="flex-1">
                         <label for="facilityRepInput" class="block text-xs font-medium text-[#2c4a3c] mb-1">Đại diện cơ sở <span class="text-[#6a8978] font-normal">(tùy chọn — để trống nếu ký tay khi in)</span></label>
-                        <input type="text" id="facilityRepInput" name="facility_representative" placeholder="Họ tên đại diện cơ sở" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                        <input type="text" id="facilityRepInput" name="facility_representative" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                     </div>
                 </div>
 
@@ -320,7 +346,21 @@
             <div class="space-y-1 border-b border-[#e2f0db] pb-4">
                 <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]">Bước 2 / 4 · Nạp chứng từ</p>
                 <h2 class="text-lg sm:text-xl font-bold text-[#091710] tracking-tight">Tải chứng từ để tạo biểu khảo sát</h2>
-                <p class="text-xs text-[#6a8978]">Hóa đơn điện EVN (.pdf), bảng kê nhiên liệu (.xlsx, .csv, .docx). Dữ liệu thiếu giữ trống để rà soát.</p>
+                <p class="text-xs text-[#6a8978]">Hóa đơn điện EVN (.pdf), bảng kê nhiên liệu (.xlsx, .csv, .docx). Khi bật AI: thêm PDF scan và ảnh chụp hóa đơn (.png, .jpg, .heic). Dữ liệu thiếu giữ trống để rà soát.</p>
+            </div>
+
+            <!-- AI options for this run -->
+            <div id="aiOptionsBox" class="hidden ai-panel space-y-2">
+                <label class="ai-switch">
+                    <input type="checkbox" id="useAiToggle" onchange="onAiToggle(true)">
+                    <span>Dùng AI đọc PDF scan / ảnh hóa đơn cho lượt này</span>
+                </label>
+                <p class="text-[11px]">AI chỉ đề xuất số liệu nháp; bạn duyệt từng ô; EcoStream tính phát thải bằng công thức cố định. Tắt AI thì chứng từ không được gửi tới bên thứ ba.</p>
+                <div id="freeTierBanner" class="hidden ai-warn"></div>
+                <label id="aiConsentRow" class="hidden flex items-start gap-2">
+                    <input type="checkbox" id="aiConsent" class="mt-0.5">
+                    <span id="aiConsentText"></span>
+                </label>
             </div>
 
             <!-- Summary of Step 1 Facility Info -->
@@ -339,7 +379,7 @@
                      ondragleave="handleDragLeave(event)"
                      ondrop="handleDrop(event)">
 
-                    <input type="file" id="fileInput" multiple accept=".pdf,.xlsx,.docx,.csv" class="hidden" onchange="handleFilesSelected(this.files)">
+                    <input type="file" id="fileInput" multiple accept=".pdf,.xlsx,.docx,.csv,.png,.jpg,.jpeg,.heic" class="hidden" onchange="handleFilesSelected(this.files)">
 
                     <div class="w-10 h-10 rounded-lg bg-white border border-[#e2f0db] flex items-center justify-center text-[#235f3a] mb-2.5">
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -349,7 +389,7 @@
                         </svg>
                     </div>
                     <p class="text-sm font-semibold text-[#091710]" id="dropzoneText">Kéo thả tệp vào đây, hoặc <span class="text-[#235f3a] underline">chọn từ máy tính</span></p>
-                    <p class="text-xs text-[#6a8978] mt-1">PDF có chữ, XLSX, CSV, DOCX · Tối đa 100 tệp, 10 MB/tệp</p>
+                    <p class="text-xs text-[#6a8978] mt-1">PDF, XLSX, CSV, DOCX, ảnh PNG/JPG/HEIC (ảnh cần bật AI) · Tối đa 100 tệp, 10 MB/tệp</p>
                 </div>
 
                 <div id="selectedFilesBox" class="hidden bg-[#f7faf7] border border-[#e0ece0] rounded-xl p-3.5">
@@ -389,6 +429,49 @@
             </div>
 
             <div id="reviewWarnings" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950" role="status"></div>
+
+            <!-- AI background job progress -->
+            <div id="aiJobBox" class="hidden ai-panel" role="status" aria-live="polite">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span id="aiJobText" class="font-semibold">AI đang đọc chứng từ…</span>
+                    <button type="button" id="btnAiRetry" onclick="retryAiJob()" class="hidden ai-btn">Thử lại</button>
+                </div>
+                <div class="w-full bg-white h-1.5 rounded-full overflow-hidden mt-2">
+                    <div id="aiJobBar" class="h-1.5 rounded-full transition-all duration-300" style="width: 5%; background: #0284c7"></div>
+                </div>
+            </div>
+
+            <!-- Cells proposed by AI: must be approved or edited before calculating -->
+            <div id="aiReviewPanel" class="hidden ai-panel">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <strong>Ô do AI đề xuất</strong> <span id="aiReviewCount"></span>
+                        <div class="mt-1 text-[11px]">
+                            <span class="ai-legend-swatch" style="background:#e0f2fe;border-color:#7dd3fc"></span>AI điền
+                            <span class="ai-legend-swatch ml-2" style="background:#fef9c3;border-color:#facc15"></span>Cần kiểm tra / nhập tay
+                        </div>
+                    </div>
+                    <button type="button" id="btnApproveAll" onclick="approveAiCells(null)" class="ai-btn">Duyệt tất cả ô đã kiểm tra</button>
+                </div>
+                <div class="overflow-x-auto"><table class="ai-table"><thead><tr><th>Ô</th><th>Giá trị</th><th>Dòng chứng từ</th><th>Nguồn</th><th>Độ chắc</th><th></th></tr></thead><tbody id="aiReviewBody"></tbody></table></div>
+                <p class="mt-2 text-[11px]">Sửa giá trị trong bảng và bấm "Lưu vào Excel" cũng được tính là đã duyệt ô đó.</p>
+            </div>
+
+            <!-- Data audit (Python rules + optional AI wording) -->
+            <div class="rounded-xl border border-[#e2f0db] bg-[#f5f9f4] p-3.5 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <strong class="text-[#183026]">Kiểm tra dữ liệu bất thường</strong>
+                        <span class="text-[#6a8978]"> · thiếu tháng, tăng đột biến, nhầm đơn vị (tự chạy trước khi tính)</span>
+                    </div>
+                    <button type="button" id="btnRunAudit" onclick="runAudit(false)" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#235f3a] bg-white hover:bg-[#edf5e9] border border-[#cce5c0] transition">Kiểm tra ngay</button>
+                </div>
+                <div id="auditResult" class="hidden mt-2"></div>
+                <label id="auditAckRow" class="hidden mt-2 flex items-start gap-2 font-semibold text-red-700">
+                    <input type="checkbox" id="auditAck" class="mt-0.5">
+                    <span>Tôi đã kiểm tra các cảnh báo mức cao ở trên và vẫn muốn tính phát thải.</span>
+                </label>
+            </div>
 
             <!-- Excel Toolbar & Sheet Tabs -->
             <div class="flex flex-wrap items-center justify-between gap-2.5">
@@ -647,6 +730,15 @@
                     </div>
                 </div>
 
+                <!-- AI narrative (also inserted into the Word report) -->
+                <div id="narrativeSection" class="hidden pt-4 border-t border-[#e2f0db] space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-[#091710]">Nhận xét & khuyến nghị <span class="ai-badge">AI soạn, cần rà soát</span></h3>
+                        <button type="button" id="btnRegenNarrative" onclick="regenerateNarrative()" class="ai-btn">Soạn lại nhận xét AI</button>
+                    </div>
+                    <div id="narrativeBody" class="text-xs text-[#2c4a3c] space-y-2"></div>
+                </div>
+
                 <!-- Deliverables -->
                 <div class="pt-4 border-t border-[#e2f0db] space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -723,6 +815,9 @@
                         </button>
                     </div>
 
+                    <button type="button" id="btnDeleteRun" onclick="deleteCurrentRun()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-[#6a8978] bg-white hover:bg-[#f5f9f4] border border-[#e2f0db] transition">
+                        Xóa đợt kiểm kê này khỏi máy chủ
+                    </button>
                     <button type="button" id="btnResetNewRun" onclick="resetToInput()" class="px-5 py-2.5 rounded-xl text-sm font-bold text-red-700 bg-red-50 hover:bg-red-100 border-2 border-red-300 transition flex items-center justify-center gap-2">
                         <span>↺</span>
                         <span>Tính Toán Lượt Mới</span>
@@ -743,7 +838,7 @@
             </div>
             <ol class="mt-4 relative border-l-2 border-dashed border-[#cce5c0] ml-2 space-y-4">
                 <li id="timelineStep1" class="timeline-item"><span class="timeline-dot"></span><div class="timeline-card"><div class="font-semibold">Thông tin cơ sở</div><div class="timeline-sub">Phiếu thông tin chung</div></div></li>
-                <li id="timelineStep2" class="timeline-item"><span class="timeline-dot"></span><div class="timeline-card"><div class="font-semibold">Nạp chứng từ</div><div class="timeline-sub">PDF có chữ, Excel, Word, CSV</div></div></li>
+                <li id="timelineStep2" class="timeline-item"><span class="timeline-dot"></span><div class="timeline-card"><div class="font-semibold">Nạp chứng từ</div><div class="timeline-sub">PDF, Excel, Word, CSV, ảnh (AI)</div></div></li>
                 <li id="timelineStep3" class="timeline-item"><span class="timeline-dot"></span><div class="timeline-card"><div class="font-semibold">Rà soát biểu Excel</div><div class="timeline-sub">Sửa, bổ sung ô còn trống</div></div></li>
                 <li id="timelineStep4" class="timeline-item"><span class="timeline-dot"></span><div class="timeline-card"><div class="font-semibold">Kết quả & báo cáo</div><div class="timeline-sub">Scope 1/2, tải 3 tệp</div></div></li>
             </ol>
@@ -753,7 +848,7 @@
             <h3 class="text-sm font-bold text-[#091710]">Lưu ý khi dùng</h3>
             <div class="flex gap-3 text-xs text-[#2c4a3c]">
                 <span class="w-8 h-8 rounded-xl bg-[#edf5e9] text-[#235f3a] flex items-center justify-center shrink-0 font-bold">PDF</span>
-                <p>Chỉ đọc <b>PDF có chữ</b> (hóa đơn điện tử). PDF scan cần nhập tay ở bước 3.</p>
+                <p>PDF có chữ được đọc bằng luật cố định. <b>PDF scan và ảnh</b> chỉ đọc được khi bật AI; ô AI điền được tô màu và cần bạn duyệt.</p>
             </div>
             <div class="flex gap-3 text-xs text-[#2c4a3c]">
                 <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center shrink-0 font-bold">!</span>
@@ -774,6 +869,18 @@
     </div><!-- /main area -->
 </div><!-- /app frame -->
 
+<!-- Access-key login (shown only when the server requires authentication) -->
+<div id="loginOverlay" class="login-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <form class="login-card" onsubmit="submitLogin(event)">
+        <img src="/static/logo.png" alt="" class="h-9 w-auto mb-2">
+        <h2 id="loginTitle" class="text-lg font-bold text-[#091710]">Đăng nhập EcoStream</h2>
+        <p class="text-xs text-[#6a8978] mt-1">Nhập mã truy cập do quản trị viên cấp cho doanh nghiệp của bạn.</p>
+        <input type="password" id="loginKey" autocomplete="current-password" placeholder="Mã truy cập" required>
+        <p id="loginError" class="hidden text-xs text-red-700 mt-2"></p>
+        <button type="submit" class="mt-4 w-full px-4 py-2.5 rounded-lg text-sm font-semibold text-white gradient-brand">Đăng nhập</button>
+    </form>
+</div>
+
     <!-- Direct & Clean Logic Script -->
     <script>
         let selectedFiles = [];
@@ -785,6 +892,10 @@
         const formatNumber = value => Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
         async function readApiResponse(response) {
+            if (response.status === 401) {
+                showLogin();
+                throw new Error('Phiên đăng nhập đã hết hạn hoặc chưa đăng nhập. Hãy đăng nhập lại.');
+            }
             let data;
             try { data = await response.json(); } catch (_) { throw new Error(`Máy chủ trả về HTTP ${response.status}`); }
             if (!response.ok || data.error) {
@@ -980,6 +1091,7 @@
                 if (el) el.addEventListener('input', () => { saveFacilityDraft(); updateTopbarFacility(); });
             });
             setActiveStep(1, true);
+            initAuthAndAi();
         });
 
         function refreshDownloadLinks() {
@@ -1010,10 +1122,10 @@
         const MAX_SURVEY_FILES = 100;
         function handleFilesSelected(files) {
             if (!files || files.length === 0) return;
-            const allowed = ['.pdf', '.xlsx', '.docx', '.csv'];
+            const allowed = ['.pdf', '.xlsx', '.docx', '.csv', '.png', '.jpg', '.jpeg', '.heic'];
             const additions = Array.from(files);
             const invalid = additions.find(f => !allowed.some(ext => f.name.toLowerCase().endsWith(ext)) || f.name.includes('..') || f.name.includes('/') || f.name.includes('\\') || f.size > 10 * 1024 * 1024);
-            if (invalid) { alert('Tệp không hợp lệ: ' + invalid.name + '. Chỉ hỗ trợ PDF có chữ (không phải bản scan), XLSX, DOCX, CSV, tối đa 10 MB mỗi tệp.'); return; }
+            if (invalid) { alert('Tệp không hợp lệ: ' + invalid.name + '. Hỗ trợ PDF, XLSX, DOCX, CSV và ảnh PNG/JPG/HEIC, tối đa 10 MB mỗi tệp.'); return; }
             const uniqueAdditions = additions.filter(f => !selectedFiles.some(existing => existing.name === f.name));
             if (selectedFiles.length + uniqueAdditions.length > MAX_SURVEY_FILES) { alert(`Chỉ được chọn tối đa ${MAX_SURVEY_FILES} chứng từ.`); return; }
             uniqueAdditions.forEach(f => selectedFiles.push(f));
@@ -1059,18 +1171,28 @@
                 return;
             }
             if (selectedFiles.length === 0) { alert('Vui lòng chọn ít nhất một chứng từ.'); return; }
+            const useAi = aiIsOnForRun();
+            if (useAi && !byId('aiConsent').checked) {
+                alert('Hãy tích ô đồng ý gửi chứng từ tới nhà cung cấp AI, hoặc tắt AI cho lượt này.');
+                return;
+            }
+            const images = selectedFiles.filter(f => /\.(png|jpe?g|heic)$/i.test(f.name));
+            if (images.length && !useAi && !confirm(`${images.length} ảnh chụp chỉ đọc được khi bật AI. Tiếp tục và nhập tay số liệu của các ảnh này?`)) return;
             activeRequest = true;
             const formData = new FormData(facilityForm);
             const locationVal = String(formData.get('location') || '').trim();
             const companyVal = String(formData.get('company') || '').trim();
             formData.set('location', locationVal);
             formData.set('company', companyVal || locationVal);
+            formData.set('use_ai', useAi ? 'true' : 'false');
+            formData.set('ai_consent', useAi && byId('aiConsent').checked ? 'true' : 'false');
             selectedFiles.forEach(f => formData.append('files', f));
-            showLoading('Đang đọc dữ liệu & tạo biểu khảo sát...', 'Thông tin cơ sở (CV 1790/VNL-P16) và số liệu chứng từ sẽ được ghi vào Excel.');
+            showLoading('Đang đọc dữ liệu & tạo biểu khảo sát...', useAi ? 'Chứng từ có chữ được đọc ngay; PDF scan và ảnh sẽ được AI đọc ở bước tiếp theo.' : 'Thông tin cơ sở (CV 1790/VNL-P16) và số liệu chứng từ sẽ được ghi vào Excel.');
             try {
                 const data = await readApiResponse(await fetch('/api/survey/prepare', { method: 'POST', body: formData }));
                 latestRunId = data.run_id;
                 displayReview(data);
+                if (data.ai_job_id) startAiJobPolling(data.run_id);
             } catch (err) {
                 alert('Không thể tạo biểu khảo sát: ' + err.message);
                 backToUploadStep();
@@ -1250,6 +1372,7 @@
                     inp.placeholder = '—';
                     inp.value = row.months[m] !== null && row.months[m] !== undefined ? String(row.months[m]) : '';
                     inp.className = 'w-full text-right text-xs font-mono px-1.5 py-1 border border-[#e2f0db] rounded bg-white outline-hidden';
+                    decorateAiInput(inp, '1.1', `${colLetter(m + 6)}${row.row}`);
                     inp.addEventListener('input', () => {
                         const raw = inp.value.trim();
                         row.months[m] = raw === '' ? null : raw;
@@ -1337,6 +1460,7 @@
                     inp.placeholder = '—';
                     inp.value = row.months[m] !== null && row.months[m] !== undefined ? String(row.months[m]) : '';
                     inp.className = 'w-full text-right text-xs font-mono px-1.5 py-1 border border-[#e2f0db] rounded bg-white outline-hidden';
+                    decorateAiInput(inp, '1.2', `${colLetter(m + 6)}${row.row}`);
                     inp.addEventListener('input', () => {
                         const raw = inp.value.trim();
                         row.months[m] = raw === '' ? null : raw;
@@ -1499,6 +1623,7 @@
                     inp.placeholder = 'Chưa có số liệu';
                     inp.value = row[fieldKey] !== null && row[fieldKey] !== undefined ? String(row[fieldKey]) : '';
                     inp.className = 'w-full text-right text-xs font-mono px-2 py-1 border border-[#cce5c0] rounded bg-white outline-hidden';
+                    if (fieldKey === 'grid_kwh') decorateAiInput(inp, '2.1', `E${row.month + 2}`);
                     inp.addEventListener('input', () => {
                         const raw = inp.value.trim();
                         row[fieldKey] = raw === '' ? null : raw;
@@ -1546,6 +1671,7 @@
             renderExcel11Tab();
             renderExcel12Tab();
             renderExcel21Tab();
+            renderAiReviewPanel();
 
             if (keepCurrentTab && activeExcelTab) {
                 switchExcelTab(activeExcelTab);
@@ -1633,6 +1759,10 @@
 
         function displayReview(data) {
             showStep(3, true);
+            currentRunAiEnabled = !!(data.ai && data.ai.enabled);
+            byId('auditResult').classList.add('hidden');
+            byId('auditAckRow').classList.add('hidden');
+            byId('auditAck').checked = false;
             byId('reviewedInput').value = '';
             byId('reviewRunId').textContent = `Mã phiên: ${data.run_id} · ${Array.isArray(data.items) ? data.items.length : 0} dòng trích xuất`;
             const list = byId('evidenceList');
@@ -1663,11 +1793,29 @@
             if (reviewed && (!reviewed.name.toLowerCase().endsWith('.xlsx') || reviewed.size > 10 * 1024 * 1024)) {
                 alert('Bản đã sửa phải là tệp .xlsx, không quá 10 MB.'); return;
             }
+            if (aiJobTimer) { alert('AI vẫn đang đọc chứng từ. Hãy đợi xong rồi duyệt các ô AI.'); return; }
             activeRequest = true;
             try {
                 if (!reviewed && surveyWorkbookState && surveyDirty) {
                     showLoading('Đang lưu thay đổi vào biểu khảo sát Excel...', 'Ghi dữ liệu trực tiếp vào Bang_khao_sat_da_dien.xlsx.');
                     await saveSurveyEdits(true);
+                }
+                const pending = pendingAiCells();
+                if (!reviewed && pending.length) {
+                    showStep(3);
+                    byId('aiReviewPanel').scrollIntoView({ behavior: 'smooth' });
+                    alert(`Còn ${pending.length} ô do AI đề xuất chưa duyệt. Hãy kiểm tra các ô tô màu rồi bấm Duyệt (hoặc sửa và lưu).`);
+                    return;
+                }
+                if (!reviewed) {
+                    showLoading('Đang kiểm tra dữ liệu bất thường...', 'Thiếu tháng, tăng đột biến, nhầm đơn vị.');
+                    const audit = await runAudit(true);
+                    if (audit && audit.audit_status === 'error' && !byId('auditAck').checked) {
+                        showStep(3);
+                        byId('auditResult').scrollIntoView({ behavior: 'smooth' });
+                        alert('Có cảnh báo dữ liệu mức cao. Hãy xem các thẻ cảnh báo, sửa nếu cần, hoặc tích "Tôi đã kiểm tra" rồi bấm tính lại.');
+                        return;
+                    }
                 }
                 const formData = new FormData();
                 if (reviewed) formData.append('reviewed', reviewed);
@@ -1694,6 +1842,13 @@
         }
 
         function resetToInput() {
+            stopAiJobPolling();
+            byId('aiJobBox').classList.add('hidden');
+            byId('aiReviewPanel').classList.add('hidden');
+            byId('auditResult').classList.add('hidden');
+            byId('auditAckRow').classList.add('hidden');
+            byId('auditAck').checked = false;
+            byId('narrativeSection').classList.add('hidden');
             latestRunId = null;
             surveyWorkbookState = null;
             surveyDirty = false;
@@ -1743,6 +1898,8 @@
             refreshDownloadLinks();
 
             renderResultCharts(data.calculations || [], Number(s.scope_1_tonnes || 0), Number(s.scope_2_tonnes || 0));
+            currentRunAiEnabled = !!(data.ai && data.ai.enabled);
+            renderNarrative(data.narrative, data.narrative_note);
 
             // Calculations Table
             const calcs = data.calculations || [];
@@ -1807,6 +1964,323 @@
             byId('scopeDonutLegend').innerHTML = `
                 <div class="flex justify-between"><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#2f7a4a]"></span>Scope 1</span><span class="font-mono">${formatNumber(scope1)} t</span></div>
                 <div class="flex justify-between"><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#a8d987]"></span>Scope 2</span><span class="font-mono">${formatNumber(scope2)} t</span></div>`;
+        }
+
+        // ── Web auth + AI ──────────────────────────────────────────────
+        let aiStatus = null;
+        let aiJobTimer = null;
+        let currentRunAiEnabled = false;
+
+        const colLetter = n => { let s = ''; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
+
+        function showLogin() { byId('loginOverlay').classList.remove('hidden'); setTimeout(() => byId('loginKey').focus(), 50); }
+
+        async function submitLogin(e) {
+            e.preventDefault();
+            const err = byId('loginError');
+            err.classList.add('hidden');
+            try {
+                const res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ access_key: byId('loginKey').value }) });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+                byId('loginKey').value = '';
+                byId('loginOverlay').classList.add('hidden');
+                byId('btnLogout').classList.remove('hidden');
+                await loadAiStatus();
+            } catch (ex) {
+                err.textContent = ex.message;
+                err.classList.remove('hidden');
+            }
+        }
+
+        async function logout() {
+            await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+            resetToInput();
+            showLogin();
+        }
+
+        async function initAuthAndAi() {
+            try {
+                const auth = await (await fetch('/api/auth/status')).json();
+                if (auth.auth_required && !auth.authenticated) { showLogin(); setAiChip('AI: cần đăng nhập', false); return; }
+                if (auth.auth_required) byId('btnLogout').classList.remove('hidden');
+            } catch (_) { /* server unreachable: requests will show their own errors */ }
+            await loadAiStatus();
+        }
+
+        function setAiChip(text, on) {
+            byId('aiChipText').textContent = text;
+            byId('aiChip').style.background = on ? '#e0f2fe' : '#e5f2e5';
+            byId('aiChip').style.color = on ? '#075985' : '#2f7a4a';
+        }
+
+        async function loadAiStatus() {
+            try {
+                aiStatus = await readApiResponse(await fetch('/api/ai/status'));
+            } catch (_) { aiStatus = null; }
+            const box = byId('aiOptionsBox');
+            if (!aiStatus || !aiStatus.available) {
+                box.classList.add('hidden');
+                setAiChip('AI: tắt', false);
+                byId('sideAiStatus').textContent = 'AI: đang tắt. Mọi tính năng kiểm kê vẫn hoạt động; PDF scan/ảnh cần nhập tay.';
+                return;
+            }
+            box.classList.remove('hidden');
+            const tier = aiStatus.free_tier ? ' (Free Tier)' : '';
+            setAiChip(`AI: sẵn sàng${tier}`, true);
+            byId('sideAiStatus').textContent = `AI: sẵn sàng${tier}${aiStatus.remaining_today != null ? ` · còn ${aiStatus.remaining_today} lượt hôm nay` : ''}.`;
+            byId('aiConsentText').textContent = aiStatus.consent_text || '';
+            const banner = byId('freeTierBanner');
+            banner.textContent = aiStatus.free_tier_notice ? '⚠️ ' + aiStatus.free_tier_notice : '';
+            banner.classList.toggle('hidden', !aiStatus.free_tier_notice);
+            if (!aiToggleTouched) byId('useAiToggle').checked = aiStatus.default_on !== false;
+            onAiToggle();
+        }
+
+        function aiIsOnForRun() { return !!(aiStatus && aiStatus.available && byId('useAiToggle').checked); }
+
+        let aiToggleTouched = false;
+        function onAiToggle(fromUser) {
+            if (fromUser) aiToggleTouched = true;
+            const on = byId('useAiToggle').checked;
+            byId('aiConsentRow').classList.toggle('hidden', !on);
+            if (!on) byId('aiConsent').checked = false;
+        }
+
+        function startAiJobPolling(runId) {
+            stopAiJobPolling();
+            const box = byId('aiJobBox');
+            box.classList.remove('hidden');
+            byId('btnAiRetry').classList.add('hidden');
+            byId('btnSurveyCalculate').disabled = true;
+            byId('btnSaveSurveyExcel').disabled = true;
+            const tick = async () => {
+                try {
+                    const job = await readApiResponse(await fetch(surveyPath(runId, 'ai/job')));
+                    if (runId !== latestRunId) { stopAiJobPolling(); return; }
+                    const total = Math.max(1, job.total || 1);
+                    byId('aiJobText').textContent = job.message || 'AI đang đọc chứng từ…';
+                    byId('aiJobBar').style.width = `${Math.max(5, Math.round((job.done || 0) / total * 100))}%`;
+                    if (job.status === 'done' || job.status === 'failed' || job.status === 'none') {
+                        stopAiJobPolling();
+                        byId('aiJobBar').style.width = '100%';
+                        byId('btnAiRetry').classList.toggle('hidden', job.status !== 'failed');
+                        if (job.status === 'failed') byId('aiJobText').textContent = (job.message || 'AI gặp lỗi') + (job.error ? ` (${job.error})` : '');
+                        const status = await readApiResponse(await fetch(`/api/survey/runs/${encodeURIComponent(runId)}`));
+                        showWarnings('reviewWarnings', status.warnings);
+                        refreshEvidenceList(status.files);
+                        await loadSurveyWorkbookEditor(runId);
+                        loadAiStatus();
+                    }
+                } catch (err) {
+                    byId('aiJobText').textContent = 'Không lấy được tiến độ AI: ' + err.message;
+                }
+            };
+            aiJobTimer = setInterval(tick, 2000);
+            tick();
+        }
+
+        function stopAiJobPolling() {
+            if (aiJobTimer) clearInterval(aiJobTimer);
+            aiJobTimer = null;
+            byId('btnSurveyCalculate').disabled = false;
+            byId('btnSaveSurveyExcel').disabled = false;
+        }
+
+        async function retryAiJob() {
+            if (!latestRunId) return;
+            try {
+                await readApiResponse(await fetch(surveyPath(latestRunId, 'ai/retry'), { method: 'POST' }));
+                startAiJobPolling(latestRunId);
+            } catch (err) { alert('Không chạy lại được AI: ' + err.message); }
+        }
+
+        function refreshEvidenceList(files) {
+            const list = byId('evidenceList');
+            list.replaceChildren();
+            (files || []).forEach(file => {
+                const li = document.createElement('li');
+                li.className = 'flex flex-wrap justify-between gap-2 border-b border-[#e2f0db] last:border-b-0 pb-1.5 last:pb-0';
+                const name = document.createElement('span');
+                name.className = 'font-semibold text-[#091710] break-all font-mono';
+                name.textContent = file.filename;
+                const status = document.createElement('span');
+                status.className = 'text-[#2c4a3c]';
+                status.textContent = `${file.records} dòng · ${file.status}`;
+                li.append(name, status);
+                list.append(li);
+            });
+        }
+
+        function aiCells() { return (surveyWorkbookState && surveyWorkbookState.ai_cells) || {}; }
+        function pendingAiCells() { return Object.entries(aiCells()).filter(([, c]) => !c.approved).map(([k]) => k); }
+
+        function decorateAiInput(inp, sheet, coord) {
+            const cell = aiCells()[`${sheet}!${coord}`];
+            if (!cell) return;
+            inp.classList.add(cell.status === 'ai' ? 'ai-cell' : 'ai-review');
+            if (cell.approved) inp.classList.add('ai-approved');
+            const src = [cell.raw_description, cell.source_document, cell.source_location].filter(Boolean).join(' · ');
+            inp.title = `${cell.approved ? 'Đã duyệt' : 'AI đề xuất, cần duyệt'} — ${src}${cell.conversion_note ? ' — ' + cell.conversion_note : ''}`;
+            if (cell.status === 'review_blank' && (inp.value === '' || inp.value == null)) inp.placeholder = 'AI: nhập tay';
+        }
+
+        function renderAiReviewPanel() {
+            const panel = byId('aiReviewPanel');
+            const entries = Object.entries(aiCells());
+            panel.classList.toggle('hidden', entries.length === 0);
+            if (!entries.length) return;
+            const pending = entries.filter(([, c]) => !c.approved).length;
+            byId('aiReviewCount').textContent = `(${entries.length} ô · ${pending} chưa duyệt)`;
+            byId('btnApproveAll').disabled = pending === 0;
+            const body = byId('aiReviewBody');
+            body.replaceChildren();
+            const conf = { high: 'cao', medium: 'vừa', low: 'thấp' };
+            entries.sort(([a], [b]) => a.localeCompare(b)).forEach(([key, c]) => {
+                const tr = document.createElement('tr');
+                const cellLabel = key.startsWith('review!') ? 'Chưa xác định ô' : key;
+                const value = c.value == null ? '— (nhập tay)' : `${Number(c.value).toLocaleString('vi-VN')} ${c.unit || ''}`;
+                const notes = [c.conversion_note, ...(c.notes || [])].filter(Boolean).join('; ');
+                const cols = [cellLabel, value, `${c.raw_description || ''}${c.fuel_name ? ' → ' + c.fuel_name : ''}${notes ? ' (' + notes + ')' : ''}`,
+                    `${c.source_document || ''}${c.source_location ? ' · ' + c.source_location : ''}`, conf[c.confidence] || c.confidence || ''];
+                cols.forEach((text, i) => {
+                    const td = document.createElement('td');
+                    td.textContent = text;
+                    if (i === 0 || i === 1) td.className = 'font-mono whitespace-nowrap';
+                    if (i === 1) td.style.background = c.status === 'ai' ? '#e0f2fe' : '#fef9c3';
+                    tr.append(td);
+                });
+                const action = document.createElement('td');
+                if (c.approved) {
+                    action.textContent = c.approved_by === 'user_edit' ? '✓ đã sửa' : '✓ đã duyệt';
+                    action.className = 'text-[#235f3a] font-semibold whitespace-nowrap';
+                } else {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'ai-btn';
+                    btn.textContent = 'Duyệt';
+                    btn.onclick = () => approveAiCells([key]);
+                    action.append(btn);
+                }
+                tr.append(action);
+                body.append(tr);
+            });
+        }
+
+        async function approveAiCells(cells) {
+            if (!latestRunId) return;
+            if (!cells && !confirm('Xác nhận bạn đã đối chiếu tất cả ô AI với chứng từ gốc? Ô vàng để trống nghĩa là bạn đã nhập tay hoặc xác nhận không dùng.')) return;
+            try {
+                if (surveyDirty) await saveSurveyEdits(true);
+                const body = cells ? { cells } : { all: true };
+                const res = await readApiResponse(await fetch(surveyPath(latestRunId, 'ai/approve'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+                surveyWorkbookState.ai_cells = res.ai_cells;
+                renderExcelEditor(surveyWorkbookState, true);
+            } catch (err) { alert('Không duyệt được: ' + err.message); }
+        }
+
+        async function runAudit(silent) {
+            if (!latestRunId) return null;
+            const btn = byId('btnRunAudit');
+            btn.disabled = true;
+            try {
+                if (!silent && surveyDirty) await saveSurveyEdits(true);
+                const audit = await readApiResponse(await fetch(surveyPath(latestRunId, 'audit'), { method: 'POST' }));
+                renderAudit(audit);
+                return audit;
+            } catch (err) {
+                if (!silent) alert('Không kiểm tra được dữ liệu: ' + err.message);
+                return null;
+            } finally { btn.disabled = false; }
+        }
+
+        function renderAudit(audit) {
+            const box = byId('auditResult');
+            box.replaceChildren();
+            box.classList.remove('hidden');
+            const issues = audit.issues || [];
+            const head = document.createElement('div');
+            head.className = 'font-semibold';
+            head.textContent = issues.length ? `${issues.length} cảnh báo${audit.explained_by_ai ? ' (AI diễn giải, số liệu do phần mềm kiểm tra)' : ''}:` : '✓ Không phát hiện bất thường theo các luật kiểm tra.';
+            box.append(head);
+            const sevLabel = { high: 'Mức cao', medium: 'Mức vừa', low: 'Mức thấp' };
+            issues.forEach(issue => {
+                const card = document.createElement('div');
+                card.className = `audit-card sev-${issue.severity}`;
+                const title = document.createElement('div');
+                title.className = 'font-semibold';
+                title.textContent = `${sevLabel[issue.severity] || issue.severity} · ${issue.field}${issue.period ? ' · ' + issue.period : ''}`;
+                const msg = document.createElement('div');
+                msg.textContent = issue.message;
+                const sug = document.createElement('div');
+                sug.className = 'mt-1';
+                sug.textContent = '→ ' + issue.suggestion;
+                card.append(title, msg, sug);
+                box.append(card);
+            });
+            byId('auditAckRow').classList.toggle('hidden', audit.audit_status !== 'error');
+        }
+
+        function renderNarrative(narrative, note) {
+            const section = byId('narrativeSection');
+            const body = byId('narrativeBody');
+            body.replaceChildren();
+            section.classList.toggle('hidden', !currentRunAiEnabled);
+            byId('btnRegenNarrative').classList.toggle('hidden', !currentRunAiEnabled);
+            if (!currentRunAiEnabled) return;
+            if (!narrative || !narrative.executive_summary) {
+                const p = document.createElement('p');
+                p.textContent = `AI chưa soạn được nhận xét. Lý do: ${note || 'không rõ'} Báo cáo Word vẫn đầy đủ bảng số liệu.`;
+                body.append(p);
+                return;
+            }
+            const disclaimer = document.createElement('p');
+            disclaimer.className = 'font-semibold';
+            disclaimer.style.color = '#92400e';
+            disclaimer.textContent = narrative.ai_disclaimer || '';
+            const summary = document.createElement('p');
+            summary.textContent = narrative.executive_summary;
+            body.append(disclaimer, summary);
+            if ((narrative.hotspot_analysis || []).length) {
+                const ul = document.createElement('ul');
+                ul.className = 'list-disc pl-5 space-y-1';
+                narrative.hotspot_analysis.forEach(t => { const li = document.createElement('li'); li.textContent = t; ul.append(li); });
+                body.append(ul);
+            }
+            (narrative.reduction_recommendations || []).forEach(rec => {
+                const div = document.createElement('div');
+                div.className = 'rounded-lg border border-[#e2f0db] bg-[#f5f9f4] p-2.5';
+                const strong = document.createElement('div');
+                strong.className = 'font-semibold text-[#091710]';
+                strong.textContent = rec.action;
+                const meta = document.createElement('div');
+                meta.className = 'text-[#6a8978]';
+                meta.textContent = [rec.target_scope, rec.difficulty && `Độ khó: ${rec.difficulty}`, rec.expected_impact].filter(Boolean).join(' · ');
+                div.append(strong, meta);
+                body.append(div);
+            });
+        }
+
+        async function regenerateNarrative() {
+            if (!latestRunId) return;
+            const btn = byId('btnRegenNarrative');
+            btn.disabled = true;
+            btn.textContent = 'Đang soạn…';
+            try {
+                const res = await readApiResponse(await fetch(surveyPath(latestRunId, 'narrative'), { method: 'POST' }));
+                renderNarrative(res.narrative);
+            } catch (err) { alert('Không soạn lại được: ' + err.message); }
+            finally { btn.disabled = false; btn.textContent = 'Soạn lại nhận xét AI'; }
+        }
+
+        async function deleteCurrentRun() {
+            if (!latestRunId) return;
+            if (!confirm('Xóa vĩnh viễn chứng từ gốc, bản nháp AI và các tệp kết quả của đợt kiểm kê này khỏi máy chủ? Hãy tải file về trước nếu cần.')) return;
+            try {
+                await readApiResponse(await fetch(`/api/survey/runs/${encodeURIComponent(latestRunId)}`, { method: 'DELETE' }));
+                alert('Đã xóa đợt kiểm kê khỏi máy chủ.');
+                resetToInput();
+            } catch (err) { alert('Không xóa được: ' + err.message); }
         }
 
         function toggleDetailsTable() {

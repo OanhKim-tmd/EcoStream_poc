@@ -75,7 +75,7 @@ class ReliabilityEngine:
                 explanation="Tỷ trọng dữ liệu sơ cấp đo đếm (công tơ, hóa đơn điện tử) so với các ước tính gián tiếp dựa trên chi phí.",
             ),
             "extraction_confidence": DimensionScore(
-                name="Độ tin cậy trích xuất AI (Extraction Confidence)",
+                name="Độ tin cậy trích xuất (Extraction Confidence)",
                 score=round(avg_extr * 100.0, 1),
                 grade=cls._grade_for(avg_extr * 100.0),
                 explanation="Độ chuẩn xác và bằng chứng số dòng/ảnh chụp khi trích xuất dữ liệu tự động từ tài liệu.",

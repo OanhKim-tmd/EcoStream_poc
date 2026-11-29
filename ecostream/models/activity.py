@@ -33,7 +33,7 @@ class EvidenceProvenance(BaseModel):
     document_type: str = Field(description="Type of document, e.g. EVN_BILL, FUEL_INVOICE, FREIGHT_LOG, EXCEL_LEDGER")
     page_or_line: Optional[str] = Field(default=None, description="Page or line number in the source")
     snippet: str = Field(description="Exact raw excerpt or table line extracted from source")
-    extraction_method: str = Field(default="RULE_BASED", description="Extraction engine used (RULE_BASED, REGEX, LLM)")
+    extraction_method: str = Field(default="RULE_BASED", description="Extraction engine used (RULE_BASED, SURVEY_REVIEW, ...)")
     extraction_confidence: float = Field(default=0.95, ge=0.0, le=1.0, description="Confidence of text extraction")
 
 

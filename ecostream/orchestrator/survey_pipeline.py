@@ -58,11 +58,27 @@ def prepare_survey(
     year: int,
     base_runs_dir: str | None = None,
     general_info: SurveyGeneralInfo | dict | None = None,
+    *,
+    ai_documents: list[tuple[str, bytes]] | None = None,
+    image_files: list[str] | None = None,
+    ai_options: dict | None = None,
+    org_id: str = "public",
+    quota=None,
 ) -> dict:
+    """Create a run from documents.
+
+    ``ai_documents``: (filename, bytes) of scans/images the AI will read in a background
+    job (only when AI is enabled and consented for this run). Those files are skipped by
+    the deterministic extractor. ``image_files``: image names received while AI is off;
+    they are stored and flagged for manual entry.
+    """
     if not 2000 <= year <= 2100:
         raise SurveyValidationError("Năm báo cáo không hợp lệ")
     if not files:
         raise SurveyValidationError("Cần ít nhất một chứng từ")
+    ai_documents = ai_documents or []
+    ai_names = {name for name, _ in ai_documents}
+    image_names = set(image_files or [])
     info_obj = (
         SurveyGeneralInfo.from_dict(asdict(general_info))
         if isinstance(general_info, SurveyGeneralInfo)
@@ -75,20 +91,28 @@ def prepare_survey(
     state = workspace.initialize_workspace()
     state.phase, state.progress_pct = PipelinePhase.INGESTED, 12.0
     workspace.save_state(state)
-    data = extract_documents(files, year)
+    deterministic = [p for p in files if Path(p).name not in ai_names and Path(p).name not in image_names]
+    data = extract_documents(deterministic, year) if deterministic else SurveyData()
+    for name in sorted(image_names - ai_names):
+        data.warnings.append(f"{name}: ảnh chụp chứng từ chỉ đọc được khi bật AI; cần điền biểu khảo sát thủ công")
     manifest = []
     for path in files:
         name = Path(path).name
         count = sum(1 for item in data.items if item.source_document == name)
         aux_used = any(w.startswith(f"{name}: đã trích xuất đầy đủ") for w in data.warnings)
-        status = "đã dùng để điền khảo sát" if (count or aux_used) else "chưa dùng — cần rà soát"
+        if name in ai_names:
+            status = "đang chờ AI đọc"
+        else:
+            status = "đã dùng để điền khảo sát" if (count or aux_used) else "chưa dùng — cần rà soát"
         manifest.append({"filename": name, "records": count, "status": status})
         workspace.store_raw_input(path)
-    if not data.items:
+    if not data.items and not ai_documents:
         data.warnings.append("Không có số liệu Scope 1/2 hợp lệ; tải biểu khảo sát về để điền thủ công trước khi tính")
     survey_path = Path(workspace.deliverables_dir) / SURVEY_FILE
     warnings = export_survey(data, str(survey_path), facility, company, general_info=info_obj)
     info_dict = asdict(info_obj)
+    ai_meta = dict(ai_options or {})
+    ai_meta.setdefault("enabled", False)
     metadata = {
         "company": company,
         "facility": facility,
@@ -96,14 +120,27 @@ def prepare_survey(
         "general_info": info_dict,
         "files": manifest,
         "warnings": warnings,
+        "ai": ai_meta,
     }
     (Path(workspace.run_dir) / "survey_metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
     workspace.save_intermediate_json("survey_extracted.json", [item.__dict__ for item in data.items])
     workspace.save_intermediate_json("survey_warnings.json", warnings)
     state.phase, state.progress_pct, state.active_agent = PipelinePhase.INDEXED, 40.0, None
     workspace.save_state(state)
+    ai_job = None
+    if ai_documents:
+        from functools import partial
+
+        from ecostream.ai.jobs import job_manager
+        from ecostream.ai.rate_limit import QuotaContext
+        from ecostream.orchestrator.ai_pipeline import job_status_path, run_ai_extraction
+
+        body = partial(run_ai_extraction, run_id=run_id, base_runs_dir=base_runs_dir, data=data,
+                       documents=list(ai_documents), year=year, facility=facility, company=company,
+                       general_info=info_obj, quota=quota or QuotaContext(org_id=org_id))
+        ai_job = job_manager.submit(run_id, org_id, len(ai_documents), body, status_path=job_status_path(workspace))
     return {"run_id": run_id, "stage": "REVIEW_SURVEY", "files": manifest, "warnings": warnings,
-            "general_info": info_dict,
+            "general_info": info_dict, "ai": ai_meta, "ai_job_id": ai_job.job_id if ai_job else None,
             "items": [item.__dict__ for item in data.items], "survey_url": f"/api/survey/runs/{run_id}/survey"}
 
 
@@ -177,9 +214,25 @@ def _records(data: SurveyData, year: int) -> list[ActivityRecord]:
     return records
 
 
-def calculate_survey(run_id: str, reviewed_file: str | None = None, base_runs_dir: str | None = None) -> dict:
+def calculate_survey(run_id: str, reviewed_file: str | None = None, base_runs_dir: str | None = None,
+                     quota=None) -> dict:
+    from ecostream.orchestrator.ai_pipeline import (
+        AI_JOB_FILE, AI_NARRATIVE_FILE, narrative_for, narrative_unavailable_reason, pending_cells, run_audit,
+    )
+
     workspace = _workspace(run_id, base_runs_dir)
     metadata = _meta(workspace)
+    job_state = workspace.load_intermediate_json(AI_JOB_FILE)
+    if isinstance(job_state, dict) and job_state.get("status") in ("queued", "running"):
+        from ecostream.ai.jobs import job_manager
+        live = job_manager.get(job_state.get("job_id", ""))
+        if live is not None and live.status in ("queued", "running"):
+            raise SurveyValidationError("AI đang đọc chứng từ; hãy đợi xong rồi duyệt các ô AI trước khi tính")
+    pending = pending_cells(workspace)
+    if pending:
+        raise SurveyValidationError(
+            f"Còn {len(pending)} ô do AI đề xuất chưa được duyệt ({', '.join(pending[:5])}{'…' if len(pending) > 5 else ''}). "
+            "Hãy xác nhận hoặc sửa các ô tô màu trước khi tính")
     source = reviewed_file or str(Path(workspace.deliverables_dir) / SURVEY_FILE)
     data = read_survey(source, source_name=SURVEY_FILE)
     merged_info = dict(metadata.get("general_info") or {})
@@ -227,12 +280,15 @@ def calculate_survey(run_id: str, reviewed_file: str | None = None, base_runs_di
     if elec_months and len(elec_months) != 12:
         missing = ", ".join(str(m) for m in range(1, 13) if m not in elec_months)
         warnings.append(f"Điện mua chỉ có {len(elec_months)}/12 tháng (thiếu tháng {missing}). Các tháng thiếu không được tự ước tính, hãy bổ sung chứng từ điện.")
+    # AI narrative (optional): only numbers Python already calculated, post-checked.
+    narrative = narrative_for(report, metadata, quota)
     # Build and validate all outputs before publishing them to a run. A failed
     # workbook/report export must not replace the survey or completed outputs.
     with tempfile.TemporaryDirectory(prefix="survey_export_") as stage_dir:
         staged = Path(stage_dir)
         warnings += export_inventory(data, report, str(staged / INVENTORY_FILE))
-        export_report(report, str(staged / REPORT_FILE), metadata["files"], warnings, general_info=merged_info)
+        export_report(report, str(staged / REPORT_FILE), metadata["files"], warnings, general_info=merged_info,
+                      narrative=narrative)
         (staged / "final_inventory_summary.json").write_text(report.model_dump_json(indent=2), encoding="utf-8")
         survey_updated = False
         if reviewed_file:
@@ -259,12 +315,17 @@ def calculate_survey(run_id: str, reviewed_file: str | None = None, base_runs_di
         metadata["reviewed"] = True
         metadata["general_info"] = merged_info
         (Path(workspace.run_dir) / "survey_metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
+    if narrative is not None:
+        workspace.save_intermediate_json(AI_NARRATIVE_FILE, narrative)
+    audit_result = run_audit(run_id, base_runs_dir, use_ai=False, quota=quota)
     state = workspace.load_state()
     state.phase, state.progress_pct, state.end_time = PipelinePhase.COMPLETED, 100.0, datetime.now(timezone.utc).isoformat()
     workspace.save_state(state)
     return {"run_id": run_id, "stage": "COMPLETED", "summary": summary.model_dump(mode="json"),
             "calculations": [c.model_dump(mode="json") for c in calculations], "warnings": warnings,
-            "general_info": merged_info,
+            "general_info": merged_info, "ai": metadata.get("ai") or {"enabled": False},
+            "narrative": narrative, "audit": audit_result,
+            "narrative_note": None if narrative else narrative_unavailable_reason(metadata),
             "deliverables": {"survey": SURVEY_FILE, "inventory": INVENTORY_FILE, "docx": REPORT_FILE}}
 
 
@@ -575,7 +636,14 @@ def get_survey_workbook_data(run_id: str, base_runs_dir: str | None = None) -> d
         "extra_sheets": extra_sheets,
         "extra_sheet_order": [s for s in _EXTRA_SHEET_ORDER if s in extra_sheets],
         "mobile_fuel_options": mobile_fuel_options,
+        "ai": metadata.get("ai") or {"enabled": False},
+        "ai_cells": _ai_cells(workspace),
     }
+
+
+def _ai_cells(workspace: BlackboardWorkspace) -> dict:
+    from ecostream.orchestrator.ai_pipeline import load_review
+    return load_review(workspace).get("cells", {})
 
 
 def save_survey_workbook_data(run_id: str, payload: dict, base_runs_dir: str | None = None) -> dict:
@@ -794,6 +862,8 @@ def save_survey_workbook_data(run_id: str, payload: dict, base_runs_dir: str | N
             msg = str(exc)
             if "chưa có số liệu nhiên liệu hoặc điện" not in msg and "nhiên liệu không hỗ trợ" not in msg:
                 raise
+        from ecostream.orchestrator.ai_pipeline import sync_after_save
+        sync_after_save(workspace, book)
         os.replace(staged, survey_path)
 
     metadata["reviewed"] = True

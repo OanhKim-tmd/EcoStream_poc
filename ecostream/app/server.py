@@ -1,5 +1,8 @@
 """FastAPI web service: survey-first workflow (chứng từ → biểu khảo sát → Scope 1/2 → kết quả)."""
 
+import base64
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -8,16 +11,19 @@ import shutil
 import socket
 import sys
 import tempfile
+import threading
+import time
 import zipfile
+from dataclasses import dataclass
 from datetime import datetime
 from typing import List, Optional
 
 from cryptography.fernet import Fernet
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 if sys.platform == "win32":
     try:
@@ -28,6 +34,10 @@ if sys.platform == "win32":
 
 import uvicorn
 
+from ecostream.ai.config import DEMO_SAMPLES_DIR, get_config as get_ai_config
+from ecostream.ai.invoice_extractor import IMAGE_EXTENSIONS, image_signature_ok, is_ai_candidate
+from ecostream.ai.provider import AIUnavailable
+from ecostream.ai.rate_limit import QuotaContext, rate_limiter
 from ecostream.factors.database import get_factor_database
 from ecostream.ingestion.survey_workbook import (
     SURVEY_NAME,
@@ -53,26 +63,13 @@ app = FastAPI(
     version="0.3.0",
 )
 
-# Resolve project paths for source runs and frozen desktop builds.
-if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-    PROJECT_ROOT = sys._MEIPASS
-    BASE_DIR = os.path.join(PROJECT_ROOT, "ecostream")
-    STATIC_DIR = os.path.join(BASE_DIR, "app", "static")
-    SAMPLES_DIR = os.path.join(PROJECT_ROOT, "data", "samples")
-    if sys.platform == "darwin":
-        _user_data_root = os.path.expanduser("~/Library/Application Support/EcoStream")
-    elif sys.platform == "win32":
-        _user_data_root = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "EcoStream")
-    else:
-        _user_data_root = os.path.expanduser("~/.ecostream")
-    RUNS_DIR = os.environ.get("ECOSTREAM_RUNS_DIR", os.path.join(_user_data_root, "runs"))
-    os.makedirs(RUNS_DIR, exist_ok=True)
-else:
-    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    PROJECT_ROOT = os.path.dirname(BASE_DIR)
-    STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
-    SAMPLES_DIR = os.path.join(PROJECT_ROOT, "data", "samples")
-    RUNS_DIR = os.environ.get("ECOSTREAM_RUNS_DIR", os.path.join(PROJECT_ROOT, "runs"))
+# Web-only deployment: one server process, runs stored under ECOSTREAM_RUNS_DIR
+# (mount a persistent disk there on Render/Railway).
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PROJECT_ROOT = os.path.dirname(BASE_DIR)
+STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
+SAMPLES_DIR = os.path.join(PROJECT_ROOT, "data", "samples")
+RUNS_DIR = os.environ.get("ECOSTREAM_RUNS_DIR", os.path.join(PROJECT_ROOT, "runs"))
 
 
 def _validate_safe_identifier(name: str, field_name: str = "identifier") -> str:
@@ -104,14 +101,132 @@ def _verify_safe_path(base_dir: str, filename: str) -> str:
     return target
 
 
-def verify_api_key(x_api_key: Optional[str] = Header(None, alias="X-API-Key")) -> bool:
-    """Require header authentication whenever an API key is configured."""
-    expected_key = os.environ.get("ECOSTREAM_API_KEY")
-    if not expected_key:
-        return True
-    if not x_api_key or not secrets.compare_digest(x_api_key, expected_key):
-        raise HTTPException(status_code=401, detail="Unauthorized: provide a valid X-API-Key header", headers={"WWW-Authenticate": "ApiKey"})
-    return True
+# ── Authentication ───────────────────────────────────────────────────────────
+# Admin: ECOSTREAM_API_KEY (sees every org). Organisations (Pha 1: 1 org_id = 1 doanh
+# nghiệp): ECOSTREAM_ORG_KEYS="org_a:khoa_a,org_b:khoa_b". Browsers log in once and get
+# an HttpOnly signed cookie so <a download> links work; API clients send X-API-Key or
+# X-Org-Key. With no key configured (local development) every request is allowed.
+SESSION_COOKIE = "ecostream_session"
+SESSION_TTL_SECONDS = 12 * 3600
+_EPHEMERAL_SESSION_SECRET = secrets.token_hex(32)
+_ORG_ID_RE = re.compile(r"[a-zA-Z0-9_-]{1,64}")
+MIN_ORG_KEY_LENGTH = 12
+
+
+@dataclass(frozen=True)
+class Principal:
+    org_id: str
+    is_admin: bool
+
+
+def _org_keys() -> dict:
+    """Map access key → org_id from ECOSTREAM_ORG_KEYS (invalid entries are ignored)."""
+    result = {}
+    for part in os.environ.get("ECOSTREAM_ORG_KEYS", "").split(","):
+        org, sep, key = part.strip().partition(":")
+        org, key = org.strip(), key.strip()
+        if sep and _ORG_ID_RE.fullmatch(org) and len(key) >= MIN_ORG_KEY_LENGTH:
+            result[key] = org
+    return result
+
+
+def _auth_configured() -> bool:
+    return bool(os.environ.get("ECOSTREAM_API_KEY")) or bool(_org_keys())
+
+
+def _key_hash(key: str) -> str:
+    return hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+
+
+def _match_key(candidate: Optional[str]) -> Optional[tuple[Principal, str]]:
+    if not candidate:
+        return None
+    admin_key = os.environ.get("ECOSTREAM_API_KEY")
+    if admin_key and secrets.compare_digest(candidate, admin_key):
+        return Principal("admin", True), admin_key
+    for key, org in _org_keys().items():
+        if secrets.compare_digest(candidate, key):
+            return Principal(org, False), key
+    return None
+
+
+def _session_secret() -> bytes:
+    base = (os.environ.get("ECOSTREAM_SESSION_SECRET") or os.environ.get("ECOSTREAM_ENCRYPTION_KEY")
+            or os.environ.get("ECOSTREAM_API_KEY") or _EPHEMERAL_SESSION_SECRET)
+    return hashlib.sha256(b"ecostream-session|" + base.encode("utf-8")).digest()
+
+
+def _make_session(principal: Principal, key: str) -> str:
+    payload = {"o": principal.org_id, "a": principal.is_admin, "k": _key_hash(key),
+               "e": int(time.time()) + SESSION_TTL_SECONDS}
+    body = base64.urlsafe_b64encode(json.dumps(payload, separators=(",", ":")).encode("utf-8")).decode("ascii")
+    signature = hmac.new(_session_secret(), body.encode("ascii"), hashlib.sha256).hexdigest()
+    return f"{body}.{signature}"
+
+
+def _read_session(token: Optional[str]) -> Optional[Principal]:
+    if not token or "." not in token:
+        return None
+    body, _, signature = token.rpartition(".")
+    expected = hmac.new(_session_secret(), body.encode("ascii", "ignore"), hashlib.sha256).hexdigest()
+    if not secrets.compare_digest(signature, expected):
+        return None
+    try:
+        payload = json.loads(base64.urlsafe_b64decode(body.encode("ascii")))
+    except (ValueError, TypeError):
+        return None
+    if int(payload.get("e", 0)) < time.time():
+        return None
+    # A session dies when its key is rotated out of the environment.
+    if payload.get("a"):
+        admin_key = os.environ.get("ECOSTREAM_API_KEY", "")
+        valid = bool(admin_key) and _key_hash(admin_key) == payload.get("k")
+    else:
+        valid = any(_key_hash(key) == payload.get("k") and org == payload.get("o") for key, org in _org_keys().items())
+    return Principal(str(payload.get("o")), bool(payload.get("a"))) if valid else None
+
+
+def verify_api_key(
+    request: Request,
+    x_api_key: Optional[str] = Header(None, alias="X-API-Key"),
+    x_org_key: Optional[str] = Header(None, alias="X-Org-Key"),
+) -> Principal:
+    """Resolve the caller (admin, organisation, or open local development)."""
+    if not _auth_configured():
+        return Principal("public", True)
+    matched = _match_key(x_api_key) or _match_key(x_org_key)
+    if matched:
+        return matched[0]
+    session = _read_session(request.cookies.get(SESSION_COOKIE))
+    if session:
+        return session
+    raise HTTPException(status_code=401, detail="Unauthorized: đăng nhập bằng mã truy cập hoặc gửi header X-API-Key",
+                        headers={"WWW-Authenticate": "ApiKey"})
+
+
+def client_ip(request: Request) -> str:
+    """Behind Render/Railway's proxy, the last X-Forwarded-For hop is the one the proxy added."""
+    if os.environ.get("ECOSTREAM_TRUST_PROXY", "").lower() in ("1", "true", "yes"):
+        forwarded = request.headers.get("x-forwarded-for", "")
+        hops = [hop.strip() for hop in forwarded.split(",") if hop.strip()]
+        if hops:
+            return hops[-1][:64]
+    return (request.client.host if request.client else "unknown")[:64]
+
+
+def _quota(request: Request, principal: Principal) -> QuotaContext:
+    return QuotaContext(org_id=principal.org_id, ip=client_ip(request))
+
+
+def _require_run(run_id: str, principal: Principal) -> str:
+    """Return the run directory if ``principal`` may access it (404 otherwise, no existence leak)."""
+    _validate_safe_identifier(run_id, "run_id")
+    run_dir = os.path.join(RUNS_DIR, run_id)
+    if run_id.startswith("_") or not os.path.isdir(run_dir):
+        raise HTTPException(status_code=404, detail="Không tìm thấy phiên kiểm kê")
+    if not principal.is_admin and _load_tenant_meta(run_dir).get("org_id") != principal.org_id:
+        raise HTTPException(status_code=404, detail="Không tìm thấy phiên kiểm kê")
+    return run_dir
 
 
 def _save_tenant_meta(run_dir: str, org_id: Optional[str], user_id: Optional[str]) -> None:
@@ -139,7 +254,7 @@ allowed_origins = [origin.strip() for origin in allowed_origins_env.split(",") i
     "http://127.0.0.1", "http://127.0.0.1:8000", "http://127.0.0.1:3000",
 ]
 app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=False,
-                   allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["*"])
+                   allow_methods=["GET", "POST", "DELETE", "OPTIONS"], allow_headers=["*"])
 
 MAX_SURVEY_FILES = max(1, int(os.environ.get("ECOSTREAM_MAX_SURVEY_FILES", "100")))
 MAX_SURVEY_FILE_BYTES = 10 * 1024 * 1024
@@ -208,6 +323,11 @@ def _validate_uploaded_document(path: str, filename: str) -> int:
     ext = os.path.splitext(filename)[1].lower()
     with open(path, "rb") as stream:
         signature = stream.read(8)
+    if ext in IMAGE_EXTENSIONS:
+        with open(path, "rb") as stream:
+            if not image_signature_ok(filename, stream.read(16)):
+                raise HTTPException(status_code=422, detail=f"Tệp ảnh không đúng định dạng {ext}: {filename}")
+        return 0
     if ext == ".pdf":
         if not signature.startswith(b"%PDF-"):
             raise HTTPException(status_code=422, detail=f"Tệp không phải PDF hợp lệ: {filename}")
@@ -270,21 +390,135 @@ def serve_monitor_js():
 
 
 @app.get("/api/auth/status")
-def get_auth_status(x_api_key: Optional[str] = Header(None, alias="X-API-Key")):
-    expected_key = os.environ.get("ECOSTREAM_API_KEY")
-    if not expected_key:
-        return {"auth_required": False, "authenticated": True, "mode": "development_unrestricted"}
-    valid = bool(x_api_key and secrets.compare_digest(x_api_key, expected_key))
-    return {"auth_required": True, "authenticated": valid, "mode": "production_secured"}
+def get_auth_status(request: Request, x_api_key: Optional[str] = Header(None, alias="X-API-Key"),
+                    x_org_key: Optional[str] = Header(None, alias="X-Org-Key")):
+    if not _auth_configured():
+        return {"auth_required": False, "authenticated": True, "org_id": "public", "is_admin": True,
+                "mode": "development_unrestricted"}
+    matched = _match_key(x_api_key) or _match_key(x_org_key)
+    principal = matched[0] if matched else _read_session(request.cookies.get(SESSION_COOKIE))
+    return {"auth_required": True, "authenticated": principal is not None,
+            "org_id": principal.org_id if principal else None, "is_admin": bool(principal and principal.is_admin),
+            "mode": "production_secured"}
 
 
-@app.post("/api/survey/prepare", dependencies=[Depends(verify_api_key)])
+class LoginRequest(BaseModel):
+    access_key: str = Field(min_length=1, max_length=256)
+
+
+_LOGIN_FAILURES: dict = {}
+_LOGIN_LOCK = threading.Lock()
+LOGIN_MAX_FAILURES = 10
+LOGIN_WINDOW_SECONDS = 600
+
+
+def _is_https(request: Request) -> bool:
+    return request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https"
+
+
+@app.post("/api/auth/login")
+def login(payload: LoginRequest, request: Request):
+    if not _auth_configured():
+        return {"authenticated": True, "org_id": "public", "is_admin": True}
+    ip, now = client_ip(request), time.time()
+    with _LOGIN_LOCK:
+        recent = [t for t in _LOGIN_FAILURES.get(ip, []) if now - t < LOGIN_WINDOW_SECONDS]
+        _LOGIN_FAILURES[ip] = recent
+        if len(recent) >= LOGIN_MAX_FAILURES:
+            raise HTTPException(status_code=429, detail="Sai mã quá nhiều lần; thử lại sau 10 phút")
+    matched = _match_key(payload.access_key.strip())
+    if not matched:
+        with _LOGIN_LOCK:
+            _LOGIN_FAILURES.setdefault(ip, []).append(now)
+        raise HTTPException(status_code=401, detail="Mã truy cập không đúng")
+    principal, key = matched
+    response = JSONResponse({"authenticated": True, "org_id": principal.org_id, "is_admin": principal.is_admin})
+    response.set_cookie(SESSION_COOKIE, _make_session(principal, key), max_age=SESSION_TTL_SECONDS, httponly=True,
+                        samesite="strict", secure=_is_https(request), path="/")
+    return response
+
+
+@app.post("/api/auth/logout")
+def logout():
+    response = JSONResponse({"authenticated": False})
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return response
+
+
+# ── AI status & public demo ─────────────────────────────────────────────────
+FREE_TIER_NOTICE = ("Chế độ AI đang dùng gói miễn phí. Theo chính sách của nhà cung cấp, dữ liệu gửi ở gói miễn phí "
+                    "có thể được dùng để cải thiện sản phẩm. Chỉ dùng dữ liệu giả lập/kiểm thử, không tải lên hóa đơn "
+                    "chứa thông tin thật của khách hàng.")
+
+
+@app.get("/api/ai/status")
+def ai_status(principal: Principal = Depends(verify_api_key)):
+    cfg = get_ai_config()
+    return {
+        "enabled": cfg.enabled, "available": cfg.available, "vision_available": cfg.vision_available,
+        "network_provider": cfg.has_network_provider, "primary_provider": cfg.primary_provider,
+        "fallback_provider": cfg.fallback_provider, "free_tier": cfg.free_tier, "demo_cache": cfg.demo_cache,
+        "remaining_today": rate_limiter.remaining_today(principal.org_id, cfg.max_calls_per_org_per_day),
+        "free_tier_notice": FREE_TIER_NOTICE if cfg.free_tier else "",
+        "default_on": os.environ.get("AI_DEFAULT_ON", "true").strip().lower() in ("1", "true", "yes", "on"),
+        "consent_text": "Tôi đồng ý gửi nội dung chứng từ (PDF scan, ảnh hóa đơn, dòng hàng hóa) tới nhà cung cấp AI "
+                        "đã cấu hình để trích xuất bản nháp. Phép tính phát thải vẫn do EcoStream thực hiện.",
+    }
+
+
+def _demo_samples() -> list:
+    if not DEMO_SAMPLES_DIR.is_dir():
+        return []
+    return sorted(p for p in DEMO_SAMPLES_DIR.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS | {".pdf"})
+
+
+@app.get("/api/ai/demo/samples")
+def ai_demo_samples():
+    """Public: sample invoices whose AI result is pre-computed (no LLM call, no login)."""
+    return {"samples": [{"name": p.name, "url": f"/api/ai/demo/samples/{p.name}"} for p in _demo_samples()]}
+
+
+@app.get("/api/ai/demo/samples/{name}")
+def ai_demo_sample_file(name: str):
+    path = next((p for p in _demo_samples() if p.name == name), None)
+    if path is None:
+        raise HTTPException(status_code=404, detail="Không có tệp mẫu này")
+    return FileResponse(str(path))
+
+
+@app.post("/api/ai/demo/extract/{name}")
+def ai_demo_extract(name: str):
+    from ecostream.ai.config import DEMO_CACHE_DIR
+    from ecostream.ai.invoice_extractor import postprocess
+    from ecostream.ai.provider import sha256_bytes
+    from ecostream.ai.schemas import InvoiceExtraction
+
+    path = next((p for p in _demo_samples() if p.name == name), None)
+    if path is None:
+        raise HTTPException(status_code=404, detail="Không có tệp mẫu này")
+    cached = DEMO_CACHE_DIR / f"invoice_{sha256_bytes(path.read_bytes())}.json"
+    if not cached.is_file():
+        raise HTTPException(status_code=404, detail="Chưa có kết quả AI lưu sẵn cho tệp mẫu này")
+    extraction = InvoiceExtraction.model_validate_json(cached.read_text(encoding="utf-8"))
+    extraction, warnings, month = postprocess(extraction, None)
+    return {"sample": name, "result": extraction.model_dump(), "warnings": warnings, "month": month,
+            "source": "demo_cache", "note": "Kết quả AI lưu sẵn cho chứng từ giả lập; không gọi API."}
+
+
+def _flag(value: str) -> bool:
+    return str(value or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+@app.post("/api/survey/prepare")
 async def prepare_survey_from_documents(
+    request: Request,
     files: List[UploadFile] = File(...), company: str = Form(...), location: str = Form(...), period: int = Form(...),
     contact_name: str = Form(""), contact_role: str = Form(""), contact_phone: str = Form(""), contact_email: str = Form(""),
     facility_address: str = Form(""), facility_phone: str = Form(""), facility_email: str = Form(""),
     legal_representative: str = Form(""), legal_rep_title: str = Form(""), industry_sector: str = Form(""),
     operating_status: str = Form(""), start_year: str = Form(""), facility_representative: str = Form(""),
+    use_ai: str = Form("false"), ai_consent: str = Form("false"),
+    principal: Principal = Depends(verify_api_key),
 ):
     if not company.strip() or not location.strip():
         raise HTTPException(status_code=422, detail="Tên doanh nghiệp và cơ sở không được để trống")
@@ -304,12 +538,26 @@ async def prepare_survey_from_documents(
         legal_rep_title=legal_rep_title.strip(), industry_sector=industry_sector.strip(), operating_status=operating_status.strip(),
         start_year=start_year.strip(), facility_representative=facility_representative.strip(),
     )
+    cfg = get_ai_config()
+    wants_ai = _flag(use_ai)
+    if wants_ai and not _flag(ai_consent):
+        raise HTTPException(status_code=422, detail="Cần tích đồng ý gửi chứng từ tới nhà cung cấp AI, hoặc tắt AI")
+    ai_on = wants_ai and cfg.available
+    ai_options = {"enabled": ai_on, "requested": wants_ai}
+    if ai_on:
+        ai_options.update({"consent_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                           "consent_by": principal.org_id, "free_tier": cfg.free_tier,
+                           "provider": cfg.primary_provider})
+    elif wants_ai:
+        ai_options["reason"] = "AI chưa được cấu hình trên máy chủ"
     with tempfile.TemporaryDirectory() as temp_dir:
         paths, total_bytes, expanded_bytes = [], 0, 0
+        ai_documents, image_files = [], []
         try:
             for file in files:
                 name = _sanitize_upload_filename(file.filename or "")
-                if os.path.splitext(name)[1].lower() not in (".xlsx", ".csv", ".pdf", ".docx"):
+                ext = os.path.splitext(name)[1].lower()
+                if ext not in (".xlsx", ".csv", ".pdf", ".docx") and ext not in IMAGE_EXTENSIONS:
                     raise HTTPException(status_code=422, detail=f"Không hỗ trợ định dạng tệp: {name}")
                 destination = _verify_safe_path(temp_dir, name)
                 if os.path.exists(destination):
@@ -326,7 +574,17 @@ async def prepare_survey_from_documents(
                 if expanded_bytes > MAX_UPLOAD_UNCOMPRESSED_BYTES:
                     raise HTTPException(status_code=413, detail="Tổng dữ liệu Office sau giải nén vượt quá 250 MB")
                 paths.append(destination)
-            return prepare_survey(paths, company.strip(), location.strip(), period, RUNS_DIR, general_info=general_info)
+                if ext in IMAGE_EXTENSIONS or ext == ".pdf":
+                    if ai_on and is_ai_candidate(name, content) and (cfg.vision_available):
+                        ai_documents.append((name, content))
+                    elif ext in IMAGE_EXTENSIONS:
+                        image_files.append(name)
+            result = prepare_survey(paths, company.strip(), location.strip(), period, RUNS_DIR,
+                                    general_info=general_info, ai_documents=ai_documents, image_files=image_files,
+                                    ai_options=dict(ai_options, documents=[n for n, _ in ai_documents]),
+                                    org_id=principal.org_id, quota=_quota(request, principal))
+            _save_tenant_meta(os.path.join(RUNS_DIR, result["run_id"]), principal.org_id, None)
+            return result
         except SurveyValidationError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -336,16 +594,18 @@ def download_blank_survey():
     return FileResponse(TEMPLATES / SURVEY_NAME, filename=SURVEY_NAME)
 
 
-@app.get("/api/survey/runs/{run_id}", dependencies=[Depends(verify_api_key)])
-def survey_run_status(run_id: str):
+@app.get("/api/survey/runs/{run_id}")
+def survey_run_status(run_id: str, principal: Principal = Depends(verify_api_key)):
+    _require_run(run_id, principal)
     try:
         return get_survey_status(run_id, RUNS_DIR)
     except SurveyValidationError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@app.get("/api/survey/runs/{run_id}/survey/preview", dependencies=[Depends(verify_api_key)])
-def preview_survey(run_id: str):
+@app.get("/api/survey/runs/{run_id}/survey/preview")
+def preview_survey(run_id: str, principal: Principal = Depends(verify_api_key)):
+    _require_run(run_id, principal)
     from dataclasses import asdict
     from html import escape
     from ecostream.ingestion.survey_workbook import read_survey
@@ -393,8 +653,9 @@ class SurveyWorkbookSaveRequest(BaseModel):
     extra_cells: Optional[dict] = None
 
 
-@app.get("/api/survey/runs/{run_id}/survey/data", dependencies=[Depends(verify_api_key)])
-def read_survey_workbook_data(run_id: str):
+@app.get("/api/survey/runs/{run_id}/survey/data")
+def read_survey_workbook_data(run_id: str, principal: Principal = Depends(verify_api_key)):
+    _require_run(run_id, principal)
     _validate_safe_identifier(run_id, "run_id")
     try:
         return get_survey_workbook_data(run_id, RUNS_DIR)
@@ -402,8 +663,9 @@ def read_survey_workbook_data(run_id: str):
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@app.post("/api/survey/runs/{run_id}/survey/save", dependencies=[Depends(verify_api_key)])
-def write_survey_workbook_data(run_id: str, payload: SurveyWorkbookSaveRequest):
+@app.post("/api/survey/runs/{run_id}/survey/save")
+def write_survey_workbook_data(run_id: str, payload: SurveyWorkbookSaveRequest, principal: Principal = Depends(verify_api_key)):
+    _require_run(run_id, principal)
     _validate_safe_identifier(run_id, "run_id")
     try:
         return save_survey_workbook_data(run_id, payload.model_dump(exclude_none=True), RUNS_DIR)
@@ -411,8 +673,9 @@ def write_survey_workbook_data(run_id: str, payload: SurveyWorkbookSaveRequest):
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@app.post("/api/survey/runs/{run_id}/calculate", dependencies=[Depends(verify_api_key)])
-async def calculate_survey_run(run_id: str, reviewed: Optional[UploadFile] = File(None)):
+@app.post("/api/survey/runs/{run_id}/calculate")
+async def calculate_survey_run(request: Request, run_id: str, reviewed: Optional[UploadFile] = File(None), principal: Principal = Depends(verify_api_key)):
+    _require_run(run_id, principal)
     _validate_safe_identifier(run_id, "run_id")
     with tempfile.TemporaryDirectory() as temp_dir:
         path = None
@@ -427,13 +690,14 @@ async def calculate_survey_run(run_id: str, reviewed: Optional[UploadFile] = Fil
                 stream.write(content)
             _validate_uploaded_document(path, "reviewed.xlsx")
         try:
-            return calculate_survey(run_id, path, RUNS_DIR)
+            return calculate_survey(run_id, path, RUNS_DIR, quota=_quota(request, principal))
         except SurveyValidationError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
-@app.get("/api/survey/runs/{run_id}/files/{kind}", dependencies=[Depends(verify_api_key)])
-def download_survey_file(run_id: str, kind: str):
+@app.get("/api/survey/runs/{run_id}/files/{kind}")
+def download_survey_file(run_id: str, kind: str, principal: Principal = Depends(verify_api_key)):
+    _require_run(run_id, principal)
     _validate_safe_identifier(run_id, "run_id")
     names = {"survey": SURVEY_FILE, "inventory": INVENTORY_FILE, "report": REPORT_FILE}
     if kind not in names:
@@ -449,23 +713,24 @@ def download_survey_file(run_id: str, kind: str):
     return FileResponse(path, filename=names[kind])
 
 
-@app.get("/api/survey/runs/{run_id}/survey", dependencies=[Depends(verify_api_key)])
-def download_generated_survey(run_id: str):
-    return download_survey_file(run_id, "survey")
+@app.get("/api/survey/runs/{run_id}/survey")
+def download_generated_survey(run_id: str, principal: Principal = Depends(verify_api_key)):
+    return download_survey_file(run_id, "survey", principal)
 
 
-@app.get("/api/orchestrator/runs", include_in_schema=False, dependencies=[Depends(verify_api_key)])
-def list_runs(org_id: Optional[str] = Query(None), x_org_id: Optional[str] = Header(None, alias="X-Org-Id")):
+@app.get("/api/orchestrator/runs", include_in_schema=False)
+def list_runs(org_id: Optional[str] = Query(None), x_org_id: Optional[str] = Header(None, alias="X-Org-Id"),
+              principal: Principal = Depends(verify_api_key)):
     if not os.path.exists(RUNS_DIR):
         return {"runs": []}
-    filter_org = org_id or x_org_id
+    filter_org = (org_id or x_org_id) if principal.is_admin else principal.org_id
     runs = []
     for name in sorted(os.listdir(RUNS_DIR), reverse=True):
         run_dir = os.path.join(RUNS_DIR, name)
-        if not os.path.isdir(run_dir):
+        if name.startswith("_") or not os.path.isdir(run_dir):
             continue
         tenant_meta = _load_tenant_meta(run_dir)
-        if filter_org and tenant_meta.get("org_id") not in (filter_org, "public"):
+        if filter_org and tenant_meta.get("org_id") != filter_org and not (principal.is_admin and tenant_meta.get("org_id") == "public"):
             continue
         workspace = BlackboardWorkspace(name, RUNS_DIR)
         state = workspace.load_state()
@@ -480,8 +745,9 @@ def list_runs(org_id: Optional[str] = Query(None), x_org_id: Optional[str] = Hea
     return {"runs": runs}
 
 
-@app.get("/api/orchestrator/runs/{run_id}", dependencies=[Depends(verify_api_key)])
-def get_run_details(run_id: str):
+@app.get("/api/orchestrator/runs/{run_id}")
+def get_run_details(run_id: str, principal: Principal = Depends(verify_api_key)):
+    _require_run(run_id, principal)
     _validate_safe_identifier(run_id, "run_id")
     workspace = BlackboardWorkspace(run_id, RUNS_DIR)
     state = workspace.load_state()
@@ -500,8 +766,9 @@ def get_run_details(run_id: str):
             "mitigation_summary": intermediate["mitigation_summary"], "queries": intermediate["queries"] or [], "assumptions": intermediate["assumptions"] or []}
 
 
-@app.get("/api/orchestrator/runs/{run_id}/files", dependencies=[Depends(verify_api_key)])
-def get_run_files(run_id: str):
+@app.get("/api/orchestrator/runs/{run_id}/files")
+def get_run_files(run_id: str, principal: Principal = Depends(verify_api_key)):
+    _require_run(run_id, principal)
     _validate_safe_identifier(run_id, "run_id")
     workspace = BlackboardWorkspace(run_id, RUNS_DIR)
     if not os.path.exists(workspace.run_dir):
@@ -509,8 +776,9 @@ def get_run_files(run_id: str):
     return workspace.get_file_manifest()
 
 
-@app.get("/api/orchestrator/runs/{run_id}/intermediate/{filename}", dependencies=[Depends(verify_api_key)])
-def get_intermediate_file(run_id: str, filename: str):
+@app.get("/api/orchestrator/runs/{run_id}/intermediate/{filename}")
+def get_intermediate_file(run_id: str, filename: str, principal: Principal = Depends(verify_api_key)):
+    _require_run(run_id, principal)
     _validate_safe_identifier(run_id, "run_id")
     workspace = BlackboardWorkspace(run_id, RUNS_DIR)
     path = _verify_safe_path(workspace.intermediate_dir, filename)
@@ -522,8 +790,9 @@ def get_intermediate_file(run_id: str, filename: str):
     return FileResponse(path, media_type="text/plain; charset=utf-8", filename=filename)
 
 
-@app.get("/api/orchestrator/runs/{run_id}/deliverables/{filename}", dependencies=[Depends(verify_api_key)])
-def download_deliverable(run_id: str, filename: str):
+@app.get("/api/orchestrator/runs/{run_id}/deliverables/{filename}")
+def download_deliverable(run_id: str, filename: str, principal: Principal = Depends(verify_api_key)):
+    _require_run(run_id, principal)
     _validate_safe_identifier(run_id, "run_id")
     workspace = BlackboardWorkspace(run_id, RUNS_DIR)
     path = _verify_safe_path(workspace.deliverables_dir, filename)
@@ -541,6 +810,80 @@ def download_deliverable(run_id: str, filename: str):
     elif filename.endswith(".docx"):
         media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     return FileResponse(path, media_type=media_type, filename=filename)
+
+
+# ── AI endpoints bound to a run ─────────────────────────────────────────────
+class ApproveRequest(BaseModel):
+    cells: Optional[List[str]] = None  # None or empty with all=true → approve every AI cell
+    all: bool = False
+
+
+@app.get("/api/survey/runs/{run_id}/ai/job")
+def ai_job_status(run_id: str, principal: Principal = Depends(verify_api_key)):
+    from ecostream.ai.jobs import job_manager
+    from ecostream.orchestrator.ai_pipeline import AI_JOB_FILE, job_status_path
+
+    _require_run(run_id, principal)
+    workspace = BlackboardWorkspace(run_id, RUNS_DIR)
+    stored = workspace.load_intermediate_json(AI_JOB_FILE)
+    if not isinstance(stored, dict):
+        return {"status": "none"}
+    job = job_manager.get(stored.get("job_id", ""), job_status_path(workspace))
+    return job.public() if job else {"status": "none"}
+
+
+@app.post("/api/survey/runs/{run_id}/ai/retry")
+def ai_job_retry(request: Request, run_id: str, principal: Principal = Depends(verify_api_key)):
+    from ecostream.orchestrator.ai_pipeline import retry_ai
+
+    _require_run(run_id, principal)
+    try:
+        return retry_ai(run_id, RUNS_DIR, principal.org_id, _quota(request, principal))
+    except SurveyValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/survey/runs/{run_id}/ai/approve")
+def ai_approve(run_id: str, payload: ApproveRequest, principal: Principal = Depends(verify_api_key)):
+    from ecostream.orchestrator.ai_pipeline import approve
+
+    _require_run(run_id, principal)
+    if not payload.all and not payload.cells:
+        raise HTTPException(status_code=422, detail="Chọn ô cần duyệt hoặc gửi all=true")
+    review = approve(BlackboardWorkspace(run_id, RUNS_DIR), None if payload.all else payload.cells, principal.org_id)
+    return {"ai_cells": review.get("cells", {})}
+
+
+@app.post("/api/survey/runs/{run_id}/audit")
+def ai_audit(request: Request, run_id: str, principal: Principal = Depends(verify_api_key)):
+    from ecostream.orchestrator.ai_pipeline import run_audit
+
+    _require_run(run_id, principal)
+    try:
+        return run_audit(run_id, RUNS_DIR, use_ai=True, quota=_quota(request, principal))
+    except SurveyValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post("/api/survey/runs/{run_id}/narrative")
+def ai_narrative(request: Request, run_id: str, principal: Principal = Depends(verify_api_key)):
+    from ecostream.orchestrator.ai_pipeline import regenerate_narrative
+
+    _require_run(run_id, principal)
+    try:
+        return {"narrative": regenerate_narrative(run_id, RUNS_DIR, _quota(request, principal))}
+    except SurveyValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except AIUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.delete("/api/survey/runs/{run_id}")
+def delete_run(run_id: str, principal: Principal = Depends(verify_api_key)):
+    """Delete originals, AI drafts and outputs of a run (cached AI answers expire separately)."""
+    run_dir = _require_run(run_id, principal)
+    shutil.rmtree(run_dir, ignore_errors=True)
+    return {"deleted": run_id}
 
 
 @app.get("/api/factors", dependencies=[Depends(verify_api_key)])
@@ -586,7 +929,34 @@ def assert_safe_to_serve(host: str) -> None:
         raise RuntimeError("Từ chối khởi động trên địa chỉ mạng: thiếu cấu hình bảo mật: " + ", ".join(problems))
 
 
+def load_env_file(path: Optional[str] = None) -> list:
+    """Load KEY=VALUE lines from .env (project root) without overriding variables already set.
+
+    Lets an admin keep AI/API settings in one file instead of typing them on every start.
+    Render/Railway dashboards set real environment variables, which always take precedence.
+    """
+    path = path or os.path.join(PROJECT_ROOT, ".env")
+    loaded = []
+    if not os.path.isfile(path):
+        return loaded
+    with open(path, encoding="utf-8") as stream:
+        for raw in stream:
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, value = line.partition("=")
+            key = key.strip().removeprefix("export ").strip()
+            value = value.split(" #", 1)[0].strip().strip('"').strip("'")
+            if re.fullmatch(r"[A-Z_][A-Z0-9_]*", key) and key not in os.environ:
+                os.environ[key] = value
+                loaded.append(key)
+    return loaded
+
+
 def run_server(host: Optional[str] = None, port: Optional[int] = None):
+    loaded = load_env_file()
+    if loaded:
+        print(f"[EcoStream] Đã đọc {len(loaded)} biến từ .env")
     env_port = os.environ.get("PORT")
     env_host = os.environ.get("ECOSTREAM_HOST") or os.environ.get("HOST")
     if env_port:

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Pt
+from docx.shared import Pt, RGBColor
 
 from ecostream.ingestion.survey_workbook import TEMPLATES
 from ecostream.models.results import AuditReport
@@ -21,6 +21,7 @@ def export_report(
     evidence_files: list[dict],
     warnings: list[str],
     general_info: dict | None = None,
+    narrative: dict | None = None,
 ) -> None:
     original = Document(TEMPLATES / REPORT_NAME)
     # Start a clean package: deleting only the example body leaves embedded photos,
@@ -93,4 +94,48 @@ def export_report(
             doc.add_paragraph(f"{measure.measure_name}: {measure.emission_reduction_gpt:,.3f} tCO₂e")
     else:
         doc.add_paragraph("Chưa đủ PTCS, PT, phương pháp giám sát và minh chứng theo tài liệu phạm vi công việc để lập chương kết quả giảm nhẹ. Danh sách biện pháp hoặc chi phí đơn lẻ không đủ để xác định GPT/hạn ngạch.")
+    if narrative and narrative.get("executive_summary"):
+        _add_narrative(doc, narrative)
     doc.save(target)
+
+
+AI_LABEL = "AI soạn, cần rà soát"
+
+
+def _ai_paragraph(doc, text: str, style: str | None = None):
+    paragraph = doc.add_paragraph(style=style) if style else doc.add_paragraph()
+    run = paragraph.add_run(text)
+    run.italic = True
+    run.font.color.rgb = RGBColor(0x1F, 0x4E, 0x79)
+    return paragraph
+
+
+def _add_narrative(doc, narrative: dict) -> None:
+    doc.add_heading(f"5. Nhận xét & Khuyến nghị ({AI_LABEL})", level=1)
+    label = doc.add_paragraph()
+    label_run = label.add_run(f"[{AI_LABEL}] {narrative.get('ai_disclaimer') or ''}".strip())
+    label_run.bold = True
+    label_run.font.color.rgb = RGBColor(0xB4, 0x5F, 0x06)
+    doc.add_heading("5.1. Tóm tắt điều hành", level=2)
+    _ai_paragraph(doc, narrative["executive_summary"])
+    hotspots = narrative.get("hotspot_analysis") or []
+    if hotspots:
+        doc.add_heading("5.2. Nguồn phát thải chính", level=2)
+        for text in hotspots:
+            _ai_paragraph(doc, f"• {text}")
+    recommendations = narrative.get("reduction_recommendations") or []
+    if recommendations:
+        doc.add_heading("5.3. Gợi ý giảm phát thải", level=2)
+        table = doc.add_table(rows=1, cols=4)
+        if "Table Grid" in [style.name for style in doc.styles]:
+            table.style = "Table Grid"
+        for i, header in enumerate(("Hành động", "Phạm vi", "Mức độ khó", "Tác động dự kiến (định tính)")):
+            table.rows[0].cells[i].text = header
+        for rec in recommendations:
+            cells = table.add_row().cells
+            for i, key in enumerate(("action", "target_scope", "difficulty", "expected_impact")):
+                cells[i].text = str(rec.get(key) or "")
+    meta = narrative.get("meta") or {}
+    _ai_paragraph(doc, f"Ghi chú: mục này do AI ({meta.get('provider', '')} {meta.get('model', '')}) soạn lúc "
+                       f"{meta.get('timestamp', '')} từ số liệu Python đã tính; phần mềm đã loại các câu chứa con số "
+                       f"không có trong bảng tổng hợp. {AI_LABEL}.")

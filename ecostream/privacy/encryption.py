@@ -31,7 +31,7 @@ class StorageEncryption:
             return base64.urlsafe_b64encode(derived)
 
         # Local fallback only. Network deployments are blocked at startup without a key.
-        # Keep compatibility for desktop/dev use; never use this for exposed services.
+        # Local development only; never use this for exposed services.
         salt = run_id or "ecostream_default_salt"
         machine_seed = os.environ.get("HOSTNAME", "local_ecostream_node").encode("utf-8")
         derived = hashlib.sha256(salt.encode("utf-8") + machine_seed).digest()

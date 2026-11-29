@@ -1,0 +1,22 @@
+{
+  "document_type": "fuel_invoice",
+  "billing_period": "2026-03",
+  "items": [
+    {
+      "raw_description": "Dầu Điêzen DO 0,05S (Máy phát điện & Lò hơi)",
+      "quantity": 1240.0,
+      "unit": "Lít",
+      "confidence": "high",
+      "source_location": "Trang 1, dòng 1 bảng hàng hóa",
+      "needs_review": false
+    },
+    {
+      "raw_description": "Xăng RON 95-III (Đội xe vận tải)",
+      "quantity": 312.5,
+      "unit": "Lít",
+      "confidence": "high",
+      "source_location": "Trang 1, dòng 2 bảng hàng hóa",
+      "needs_review": false
+    }
+  ]
+}

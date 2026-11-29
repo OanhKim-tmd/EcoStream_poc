@@ -4,6 +4,29 @@ Lịch sử thay đổi tính năng của EcoStream. Các mục cũ phản ánh 
 
 ---
 
+## [Chưa phát hành] — Bản web + 4 tính năng AI
+
+### Chỉ còn bản web
+- Gỡ bản desktop/offline: `scripts/desktop_launcher.py`, `scripts/build_desktop_app.py`, `scripts/installer_windows.iss`, `scripts/ecostream.ico`, `build_windows_exe.bat`, `EcoStream.spec`, `requirements-desktop.txt`, `.github/workflows/build-desktop.yml` và các nhánh `sys.frozen`/`LOCALAPPDATA` trong mã.
+- Đăng nhập theo doanh nghiệp: `ECOSTREAM_ORG_KEYS` (1 `org_id` = 1 doanh nghiệp), cookie phiên HttpOnly ký HMAC, header `X-Org-Key` cho client API. Mỗi doanh nghiệp chỉ truy cập được đợt kiểm kê của mình. Khóa quản trị `ECOSTREAM_API_KEY` vẫn dùng được.
+- Thêm `DELETE /api/survey/runs/{run_id}` và nút xóa đợt kiểm kê.
+- Cập nhật `render.yaml`, `docker-compose.yml`, `Dockerfile` (thư mục `/data` cho ổ bền vững), thêm `.env.example`; bổ sung `cryptography`, `pillow`, `pi-heif` vào `requirements.txt`.
+
+### AI (tùy chọn, AI đề xuất — người dùng duyệt — Python tính)
+- Module mới `ecostream/ai/`: `provider.py` (Gemini chính, Groq dự phòng, cache SHA-256, demo cache, hàng đợi giãn cách, hạn mức theo doanh nghiệp/IP, ngắt mạch), `schemas.py`, `prompts/`.
+- Tính năng 1: đọc PDF scan và ảnh hóa đơn (`.png`, `.jpg`, `.heic`) bằng job nền; ô AI điền tô xanh, ô cần kiểm tra tô vàng; bảng duyệt ô AI; không tính được khi còn ô chưa duyệt.
+- Tính năng 2: chuẩn hóa nhiên liệu theo `factor_id` trong `factors/database.py`; Python nhận dạng trước, AI chỉ chọn trong danh sách hoặc `unknown`, Python làm mọi phép quy đổi.
+- Tính năng 3: mục "Nhận xét & Khuyến nghị (AI soạn, cần rà soát)" trong báo cáo Word; Python loại câu chứa con số không có trong bảng tổng hợp.
+- Tính năng 4: kiểm tra dữ liệu bất thường bằng luật Python (luôn chạy) + AI viết lại cảnh báo.
+- Ảnh hóa đơn giả lập và kết quả lưu sẵn cho demo: `data/ai_demo_samples/`, `data/ai_demo_cache/`, `scripts/generate_ai_demo_samples.py`.
+
+## Dọn dẹp
+
+- Xóa `.claude/agents/`, `.claude/workflows/wf-ecostream.js` và skill `/audit` (thuộc pipeline multi-agent đã gỡ).
+- Xóa `ingestion/loaders.py`, `ingestion/markitdown_normalizer.py` và test đi kèm (đường nhập liệu trùng; ứng dụng dùng `markitdown_loader.py`).
+- Xóa khuyến nghị `REC-OCR-UPGRADE` (ứng dụng không có OCR) và bỏ nhãn "AI" gây hiểu nhầm ở điểm độ tin cậy trích xuất.
+- Xóa `data/demo_fuel_2026_12months/` và hai ảnh poster ở thư mục gốc.
+
 ## [0.3.0] - 2026-11-25 — Chuẩn bị dự thi Cảm hứng Sáng tạo USTH
 
 ### Sửa phương pháp tính

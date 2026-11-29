@@ -25,8 +25,8 @@ COPY . .
 # Unprivileged user. Only runs/ and the ingestion cache are writable; the code and
 # bundled sample data stay read-only for the app user.
 RUN useradd --create-home --uid 1000 --shell /usr/sbin/nologin ecostream \
-    && mkdir -p /app/runs /app/.cache \
-    && chown -R ecostream:ecostream /app/runs /app/.cache
+    && mkdir -p /app/runs /app/.cache /data/runs \
+    && chown -R ecostream:ecostream /app/runs /app/.cache /data
 
 USER ecostream
 
@@ -34,4 +34,5 @@ EXPOSE 7860 8000
 
 # Start FastAPI server (automatically binds to $PORT). Refuses to start without
 # ECOSTREAM_API_KEY and ECOSTREAM_ENCRYPTION_KEY (see ecostream/app/server.py).
+# Persistent data: mount a disk/volume at /data and set ECOSTREAM_RUNS_DIR=/data/runs.
 CMD ["python", "-m", "ecostream.app"]

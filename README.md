@@ -15,7 +15,7 @@ Luồng khảo sát chính:
 
 Phạm vi tính hiện thực hiện là **một phần các nguồn Scope 1 và Scope 2 được ánh xạ giữa biểu khảo sát và workbook kiểm kê**. Không coi các ô không có dữ liệu là số 0; ứng dụng không tự suy diễn lượng tiêu thụ, không nội suy tháng thiếu và không tự tính mức giảm nhẹ/hạn ngạch khi thiếu dữ liệu, phương pháp và bằng chứng cần thiết.
 
-Toàn bộ tính năng là **miễn phí và mở hoàn toàn**: không có tài khoản, gói Pro, mã bản quyền hay watermark. Mọi tệp kết quả đều tải được ngay sau khi tính.
+EcoStream chạy dưới dạng **một ứng dụng web** (không còn bản desktop/offline). Không có gói Pro, mã bản quyền hay watermark; mỗi doanh nghiệp đăng nhập bằng mã truy cập do quản trị viên cấp. Mọi tệp kết quả đều tải được ngay sau khi tính.
 
 ### Nhiên liệu được tính vào tổng phát thải
 
@@ -32,55 +32,48 @@ Cột mã vật tư, nhiệt trị, thiết bị và nhà cung cấp trong sheet
 
 ### Cách EcoStream đọc chứng từ
 
-EcoStream chỉ đọc chứng từ **có lớp chữ**: Excel, Word, CSV, và **PDF có chữ** (ví dụ hóa đơn điện tử, bản xuất từ phần mềm kế toán). Mọi xử lý chạy trên máy:
+Chứng từ **có lớp chữ** (Excel, Word, CSV, PDF có chữ như hóa đơn điện tử) luôn được đọc bằng quy tắc cố định trên máy chủ:
 
 - **Microsoft MarkItDown** và **pypdf** chuyển Excel, Word, PDF thành văn bản có cấu trúc.
 - **Bộ nhận dạng theo quy tắc** xác định loại nhiên liệu, kỳ hóa đơn, lượng, đơn vị và loại bỏ hóa đơn trùng.
 
-EcoStream **không dùng OCR**. Ảnh (`.png`, `.jpg`…) bị từ chối ngay khi tải lên. PDF dạng scan (không có lớp chữ) vẫn tải lên được, nhưng ứng dụng sẽ cảnh báo "PDF không có lớp chữ", và người dùng nhập số liệu đó thủ công ở bước rà soát. Hóa đơn điện tử tại Việt Nam là PDF có chữ, nên trường hợp phổ biến không bị ảnh hưởng.
+**PDF scan và ảnh chụp hóa đơn** (`.png`, `.jpg`, `.heic`) chỉ được đọc khi bật **chế độ AI** cho lượt kiểm kê (xem mục "Tính năng AI"). Khi tắt AI, các tệp này vẫn được nhận và lưu, nhưng ứng dụng cảnh báo để người dùng nhập tay ở bước rà soát.
 
-Phép tính phát thải (lượng × hệ số) là **tất định** bằng Python, không dùng mô hình ngôn ngữ, nên cùng dữ liệu luôn cho cùng kết quả và kiểm tra lại được từng dòng. Ứng dụng **không gửi chứng từ tới dịch vụ AI bên ngoài** (Gemini, OpenAI…) và không cần khóa API.
+Phép tính phát thải (lượng × hệ số) luôn là **tất định** bằng Python, không dùng mô hình ngôn ngữ, nên cùng dữ liệu luôn cho cùng kết quả và kiểm tra lại được từng dòng.
+
+**Quyền riêng tư:** chứng từ được tải lên và lưu (đã mã hóa) trên máy chủ EcoStream. Khi người dùng bật chế độ AI, nội dung PDF scan/ảnh hóa đơn và các dòng hàng hóa được gửi qua API của nhà cung cấp LLM đã cấu hình (mặc định Google Gemini, dự phòng Groq) để trích xuất bản nháp; phép tính phát thải vẫn do Python thực hiện. Người dùng có thể tắt AI cho từng đợt kiểm kê, khi đó chứng từ không được gửi tới bên thứ ba. Ở gói miễn phí (Free Tier) của nhà cung cấp, dữ liệu có thể được dùng để cải thiện sản phẩm: chỉ dùng dữ liệu giả lập/kiểm thử ở chế độ này.
+
+### Tính năng AI (tùy chọn)
+
+Nguyên tắc: **AI đề xuất, người dùng duyệt, Python tính.** Mã nằm trong `ecostream/ai/`, mọi lời gọi API đi qua `ecostream/ai/provider.py`.
+
+| # | Tính năng | Cách hoạt động |
+| --- | --- | --- |
+| 1 | Đọc PDF scan & ảnh hóa đơn | Job chạy nền, đọc từng tệp (cách nhau `AI_MIN_INTERVAL_SECONDS`). Ô AI điền tô **xanh**; ô độ chắc thấp để trống, tô **vàng**. |
+| 2 | Chuẩn hóa nhiên liệu & đơn vị | Python nhận dạng trước; chỉ dòng chưa rõ mới hỏi AI. AI chỉ được chọn `factor_id` có trong `ecostream/factors/database.py` hoặc `unknown`, và chỉ trích quy cách in trên chứng từ (vd. "bình 12kg"); **Python làm phép nhân**. |
+| 3 | Nhận xét & khuyến nghị cho báo cáo Word | AI chỉ nhận số liệu Python đã tính (không có tên, địa chỉ doanh nghiệp). Python soát mọi con số trong văn bản; câu có số lạ bị loại. Mục 5 của báo cáo Word gắn nhãn "AI soạn, cần rà soát". |
+| 4 | Kiểm tra dữ liệu bất thường | Luật Python (thiếu tháng, giá trị 0 bất thường, tăng/giảm đột biến so với trung vị, lệch ~1000 lần, lệch đơn vị, dòng chưa nhận dạng) **luôn chạy**, kể cả khi tắt AI. AI chỉ viết lại câu cảnh báo, không được thêm/bớt cảnh báo. |
+
+Ràng buộc trong luồng:
+
+- Còn ô AI chưa duyệt thì không tính được. Sửa giá trị một ô AI rồi lưu cũng tính là đã duyệt ô đó.
+- Có cảnh báo mức cao thì giao diện yêu cầu tích "Tôi đã kiểm tra" trước khi tính.
+- Kết quả AI được lưu kèm nhà cung cấp, model, hash đầu vào và thời điểm (`runs/<run_id>/intermediate/ai_extraction.json`, `ai_review.json` ghi người duyệt).
+- Tắt AI (`AI_ENABLED=false`), thiếu khóa API, hết lượt hoặc nhà cung cấp lỗi: ứng dụng chạy đầy đủ luồng không AI.
+- Chống chạm giới hạn Free Tier: cache theo SHA-256 của tệp, hàng đợi tuần tự, hạn mức theo doanh nghiệp/ngày và theo IP/giờ, tạm ngắt nhà cung cấp sau 3 lỗi liên tiếp.
+- `AI_DEMO_CACHE=true`: tệp trùng với ảnh mẫu trong `data/ai_demo_samples/` được trả kết quả lưu sẵn (`data/ai_demo_cache/`), không cần mạng hay khóa API. Tạo lại bằng `python scripts/generate_ai_demo_samples.py`. Endpoint công khai `/api/ai/demo/samples` và `/api/ai/demo/extract/{tên}` dùng cho khung "Dùng thử" mà không gọi API.
+
+Tên model đặt qua biến môi trường (`AI_VISION_MODEL`, `AI_FAST_MODEL`, `AI_REPORT_MODEL`…), xem `.env.example`. Kiểm tra tên model và hạn mức Free Tier còn hiệu lực trước khi deploy.
 
 ### Đã gỡ: pipeline multi-agent cũ
 
-Pipeline multi-agent cũ (`ecostream/agents/`, `ecostream/extraction/`, `orchestrator/pipeline.py`, `cli.py`, các endpoint `/api/demo`, `/api/upload`, `/api/export/*`, `/api/report/*`) đã được xóa khỏi mã nguồn. Sản phẩm hiện tại chỉ có **luồng khảo sát** mô tả trong tài liệu này. Trang `/monitor` vẫn đọc các run trong `runs/` qua `/api/orchestrator/runs`.
+Pipeline multi-agent cũ (`ecostream/agents/`, `.claude/agents/`, `.claude/workflows/`, `ecostream/extraction/`, `orchestrator/pipeline.py`, `cli.py`, các endpoint `/api/demo`, `/api/upload`, `/api/export/*`, `/api/report/*`) đã được xóa khỏi mã nguồn. Sản phẩm hiện tại chỉ có **luồng khảo sát** mô tả trong tài liệu này. Trang `/monitor` vẫn đọc các run trong `runs/` qua `/api/orchestrator/runs`.
 
-## Cài đặt cho người dùng (ứng dụng desktop)
+## Truy cập và triển khai
 
-Người dùng không cần cài Python. Tải bộ cài tại trang Releases của dự án:
+Người dùng cuối dùng EcoStream qua trình duyệt tại địa chỉ web của bản triển khai (Render, Railway hoặc Docker), đăng nhập bằng mã truy cập của doanh nghiệp. Hướng dẫn triển khai: [HUONG_DAN_DEPLOY_FREE.md](HUONG_DAN_DEPLOY_FREE.md).
 
-**https://github.com/OanhKim-tmd/EcoStream_poc/releases/latest**
-
-| Hệ điều hành | Tệp | Cách cài |
-| --- | --- | --- |
-| Windows 10/11 | `EcoStream-Windows-Setup.exe` | Chạy bộ cài. Nếu hiện "Windows protected your PC": bấm **More info → Run anyway**. |
-| macOS | `EcoStream-Installer.dmg` | Mở tệp, kéo EcoStream vào Applications. Lần đầu mở: chuột phải → **Open** → **Open**. |
-
-Ứng dụng chưa được ký số, nên Windows và macOS sẽ cảnh báo ở lần chạy đầu. Khi mở, EcoStream hiện trong **cửa sổ ứng dụng riêng** (thư viện `pywebview`: WebView2 có sẵn trên Windows 10/11, WKWebView có sẵn trên macOS), không mở Chrome, Edge hay Safari. Bên trong, ứng dụng chạy một máy chủ cục bộ tại `127.0.0.1` mà người dùng không nhìn thấy. Đóng cửa sổ là thoát hẳn ứng dụng. Kết quả được lưu trong `%LOCALAPPDATA%\EcoStream\runs` (Windows) hoặc `~/Library/Application Support/EcoStream/runs` (macOS).
-
-Bản desktop có đủ chức năng như bản chạy từ mã nguồn: đọc Excel, Word, CSV và PDF có chữ (không đọc ảnh hoặc PDF scan, xem mục "Cách EcoStream đọc chứng từ").
-
-### Phát hành phiên bản mới (dành cho nhóm phát triển)
-
-Workflow `.github/workflows/build-desktop.yml` tự build và tự kiểm tra (chạy thử server và giao diện) trên máy Windows và macOS của GitHub. Để đăng bản mới lên trang Releases:
-
-```bash
-git tag v0.3.0
-git push origin v0.3.0
-```
-
-Sau khoảng 10–15 phút, bộ cài xuất hiện tại link Releases ở trên. Repository cần ở chế độ **public** để người ngoài tải được. Muốn build thủ công trên máy, hãy dùng môi trường ảo sạch. Nếu build trong môi trường chung (như conda base), app có thể bị gom thêm các thư viện AI không dùng tới:
-
-```bash
-python -m venv .venv-build
-.venv-build/bin/pip install -r requirements-desktop.txt
-.venv-build/bin/python scripts/build_desktop_app.py
-dist/EcoStream/EcoStream --headless-check   # in ra "[headless-check] OK" nếu app chạy được
-```
-
-Kết quả nằm trong `dist/`. Trên Windows, thay `.venv-build/bin/` bằng `.venv-build\Scripts\`.
-
-## Cài đặt và chạy từ mã nguồn
+## Chạy từ mã nguồn (phát triển)
 
 Yêu cầu: Python 3.10 trở lên. Từ thư mục gốc dự án:
 
@@ -100,20 +93,19 @@ python -m ecostream.app
 
 Trang monitor kỹ thuật `/monitor` vẫn có trong mã nguồn để debug pipeline cũ, nhưng không nằm trong luồng người dùng cuối.
 
-### Chạy không cần Internet
+Giao diện dùng stylesheet và phông chữ lưu sẵn trong `ecostream/app/static/vendor/`, không tải gì từ CDN.
 
-Sau khi cài đặt xong, ứng dụng **chạy hoàn toàn offline**:
+### Xác thực
 
-- Giao diện dùng stylesheet và phông chữ lưu sẵn trong `ecostream/app/static/vendor/`, không tải gì từ CDN.
-- Đọc chứng từ, điền biểu, tính toán và xuất Excel/Word đều chạy trên máy.
+- Không đặt khóa nào: chế độ phát triển cục bộ, mọi request đều được phép (server chỉ nghe `127.0.0.1`).
+- `ECOSTREAM_API_KEY`: khóa quản trị, xem được mọi doanh nghiệp. Gửi qua header `X-API-Key`.
+- `ECOSTREAM_ORG_KEYS="org_a:khoa_a,org_b:khoa_b"`: mỗi doanh nghiệp (`org_id`) một mã truy cập (≥12 ký tự). Trình duyệt đăng nhập qua `/api/auth/login` và nhận cookie phiên HttpOnly (12 giờ); client API gửi header `X-Org-Key`. Mỗi doanh nghiệp chỉ thấy các đợt kiểm kê của mình. Đổi hoặc xóa khóa trong biến môi trường sẽ làm các phiên cũ hết hiệu lực.
 
-Chỉ cần mạng một lần khi `pip install`. Bản desktop không cần mạng chút nào.
-
-Mặc định API chạy không cần khóa trong môi trường phát triển cục bộ. Có thể đặt `ECOSTREAM_API_KEY` để yêu cầu khóa cho các endpoint được bảo vệ; gửi khóa qua header `X-API-Key`. Không mở máy chủ ra Internet nếu chưa thiết lập xác thực, phân quyền, HTTPS và chính sách lưu trữ phù hợp.
+Server từ chối nghe trên địa chỉ mạng nếu thiếu `ECOSTREAM_API_KEY` hoặc `ECOSTREAM_ENCRYPTION_KEY`.
 
 ## Chứng từ đầu vào
 
-Endpoint khảo sát hiện nhận tối đa 100 tệp (có thể đổi bằng `ECOSTREAM_MAX_SURVEY_FILES`), mỗi tệp tối đa 10 MB, với đuôi `.xlsx`, `.csv`, `.pdf`, `.docx`. Ảnh bị từ chối; PDF scan được nhận nhưng chỉ sinh cảnh báo nhập thủ công. Luôn xem trạng thái và cảnh báo trong giao diện.
+Endpoint khảo sát hiện nhận tối đa 100 tệp (có thể đổi bằng `ECOSTREAM_MAX_SURVEY_FILES`), mỗi tệp tối đa 10 MB, với đuôi `.xlsx`, `.csv`, `.pdf`, `.docx`, `.png`, `.jpg`, `.jpeg`, `.heic`. Chữ ký tệp được kiểm tra (ảnh giả bị từ chối). PDF scan và ảnh chỉ được đọc khi bật AI (tối đa `AI_MAX_PDF_PAGES` trang mỗi PDF scan); khi tắt AI chúng chỉ sinh cảnh báo nhập thủ công. Luôn xem trạng thái và cảnh báo trong giao diện.
 
 Việc tự điền phụ thuộc định dạng và cách trình bày chứng từ. Một số dòng nhiên liệu và điện có tháng, lượng, đơn vị rõ ràng có thể được nhận dạng; chứng từ bố cục khác, thiếu dữ liệu hoặc không được hỗ trợ cần nhập/rà soát thủ công. Không mặc định dữ liệu trong mọi tệp sẽ được trích xuất chính xác.
 
@@ -123,7 +115,7 @@ Việc tự điền phụ thuộc định dạng và cách trình bày chứng t
 - `GHGs_inventory_da_tinh.xlsx` — workbook kiểm kê đã điền các trường được hỗ trợ.
 - `Bao_cao_kiem_ke_KNK.docx` — báo cáo Word dự thảo.
 
-Thư mục `runs/` là dữ liệu sinh ra khi chạy, không phải mã nguồn. Giữ lại hoặc sao lưu các phiên cần thiết; không chia sẻ chứng từ doanh nghiệp nếu chưa được phép.
+Thư mục `runs/` (hoặc `ECOSTREAM_RUNS_DIR`) là dữ liệu sinh ra khi chạy, không phải mã nguồn. Trên web, trỏ nó vào ổ đĩa bền vững. Người dùng có thể xóa một đợt kiểm kê (chứng từ gốc, bản nháp AI, kết quả) bằng nút "Xóa đợt kiểm kê này" hoặc `DELETE /api/survey/runs/{run_id}`.
 
 ## Chạy thử
 
@@ -133,7 +125,7 @@ Có thể dùng bộ dữ liệu giả lập đã có:
 python -m ecostream.app
 ```
 
-Mở giao diện, điền thông tin cơ sở rồi tải các tệp trong `data/demo_full_2026/` theo hướng dẫn tại `data/demo_full_2026/README.txt`. Dữ liệu này chỉ phục vụ thử nghiệm, không phải chứng từ thật hay kết quả đã thẩm định. Để tạo lại một số bộ demo, xem các script `scripts/generate_*.py` tương ứng.
+Mở giao diện, điền thông tin cơ sở rồi tải các tệp trong `data/demo_full_2026/` theo hướng dẫn tại `data/demo_full_2026/README.txt`. Để thử AI không cần khóa API: đặt `AI_ENABLED=true AI_DEMO_CACHE=true`, bật AI ở bước 2 và tải các ảnh trong `data/ai_demo_samples/`. Dữ liệu này chỉ phục vụ thử nghiệm, không phải chứng từ thật hay kết quả đã thẩm định. Để tạo lại một số bộ demo, xem các script `scripts/generate_*.py` tương ứng.
 
 ## Kiểm thử
 
@@ -172,17 +164,19 @@ Danh mục trên chỉ mô tả nội dung nhận diện được từ tên và 
 
 ```text
 ecostream/                 Ứng dụng Python: web, khảo sát, tính toán, ingestion, báo cáo
-  app/                     FastAPI và giao diện tĩnh (static/vendor/: CSS và phông chữ offline)
+  app/                     FastAPI và giao diện tĩnh (static/vendor/: CSS và phông chữ đóng gói sẵn)
+  ai/                      Lớp AI tùy chọn: provider, schemas, 4 tính năng, prompts/ tiếng Việt
   ingestion/               Đọc/chuyển đổi chứng từ (MarkItDown, pypdf) và biểu mẫu khảo sát
-  orchestrator/            survey_pipeline.py: luồng khảo sát; state.py: workspace theo run
+  orchestrator/            survey_pipeline.py: luồng khảo sát; ai_pipeline.py: nối AI vào luồng; state.py: workspace theo run
   reporting/               Tạo workbook/báo cáo
   factors/                  Cơ sở hệ số trong ứng dụng
 data/
   test_documents/          Biểu mẫu và tài liệu nguồn tham khảo
   samples/, demo_full_2026/ Dữ liệu mẫu và dữ liệu giả lập
+  ai_demo_samples/, ai_demo_cache/ Ảnh hóa đơn giả lập và kết quả AI lưu sẵn cho demo
 runs/                      Kết quả phát sinh (được bỏ qua khỏi Git)
 tests/                     Kiểm thử tự động
-scripts/                    Tiện ích tạo dữ liệu và đóng gói
+scripts/                    Tiện ích tạo dữ liệu mẫu và build CSS
 ```
 
 ## Ghi chú về phương pháp và pháp lý

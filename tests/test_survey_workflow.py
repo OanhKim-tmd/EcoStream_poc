@@ -1,4 +1,5 @@
 """Survey-first workflow contract: template mapping, calculations and guarded API."""
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -417,19 +418,26 @@ class SurveyWorkflowTests(unittest.TestCase):
         self.assertEqual(next(i.quantity for i in petrol_items if i.month == 1), 312.5)
         self.assertEqual(next(i.quantity for i in diesel_items if i.month == 1), 1240.0)
 
-    def test_images_rejected_and_scanned_pdf_flagged_without_ocr(self):
-        """No OCR: images are refused at upload; a PDF without a text layer yields a manual-entry warning."""
+    def test_images_need_ai_and_scanned_pdf_flagged_without_ai(self):
+        """AI off: images are stored but flagged for manual entry; a PDF without a text layer yields a warning."""
         from unittest.mock import patch
         from reportlab.pdfgen import canvas
         client = TestClient(app)
-        self.assertIn('accept=".pdf,.xlsx,.docx,.csv"', client.get("/").text)
-        with patch.object(server, "RUNS_DIR", self.tmp.name):
+        self.assertIn('accept=".pdf,.xlsx,.docx,.csv,.png,.jpg,.jpeg,.heic"', client.get("/").text)
+        with patch.object(server, "RUNS_DIR", self.tmp.name), patch.dict(os.environ, {"AI_ENABLED": "false"}):
             resp = client.post(
                 "/api/survey/prepare",
                 data={"company": "CTY", "location": "Cơ sở", "period": "2026"},
                 files={"files": ("hoa_don.png", b"\x89PNG\r\n\x1a\n", "image/png")},
             )
-            self.assertEqual(resp.status_code, 422, resp.text)
+            self.assertEqual(resp.status_code, 200, resp.text)
+            self.assertTrue(any("chỉ đọc được khi bật AI" in w for w in resp.json()["warnings"]))
+            fake = client.post(
+                "/api/survey/prepare",
+                data={"company": "CTY", "location": "Cơ sở", "period": "2026"},
+                files={"files": ("hoa_don.png", b"GIF89a....", "image/png")},
+            )
+            self.assertEqual(fake.status_code, 422, fake.text)
         scanned = Path(self.tmp.name) / "scan.pdf"
         pdf = canvas.Canvas(str(scanned))
         pdf.rect(50, 50, 200, 100, fill=1)  # graphics only, no text layer

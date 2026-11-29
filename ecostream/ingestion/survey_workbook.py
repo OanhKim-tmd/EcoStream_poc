@@ -6,7 +6,6 @@ Unknown or incomplete data is reported, never silently imputed.
 from __future__ import annotations
 
 import re
-import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List
@@ -15,10 +14,7 @@ from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 
 SURVEY_NAME = "06.01.2025.-Bang-khao-sat-SLHD-cap-co-so-VN.xlsx"
-if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-    TEMPLATES = Path(sys._MEIPASS) / "data" / "test_documents"
-else:
-    TEMPLATES = Path(__file__).resolve().parents[2] / "data" / "test_documents"
+TEMPLATES = Path(__file__).resolve().parents[2] / "data" / "test_documents"
 
 # Survey row (in sheet 1.1), inventory row (in S1-Stationary/Mobile Combustion), standard unit.
 # Covers all 23 rows (rows 4..26, STT 1..23) of sheet 1.1 in the facility survey template.
