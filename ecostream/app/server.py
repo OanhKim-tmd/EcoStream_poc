@@ -68,7 +68,7 @@ app = FastAPI(
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_ROOT = os.path.dirname(BASE_DIR)
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
-SAMPLES_DIR = os.path.join(PROJECT_ROOT, "data", "samples")
+SAMPLES_DIR = os.path.join(PROJECT_ROOT, "data", "dataset_03_minimal")
 RUNS_DIR = os.environ.get("ECOSTREAM_RUNS_DIR", os.path.join(PROJECT_ROOT, "runs"))
 
 
@@ -693,10 +693,14 @@ def preview_survey(run_id: str, principal: Principal = Depends(verify_api_key)):
         ("Tình trạng / Năm bắt đầu", f"{gi.get('operating_status', '')}{' / ' + gi.get('start_year', '') if gi.get('start_year') else ''}".strip(" /")),
         ("Đại diện cơ sở", gi.get("facility_representative", "")),
     ]
-    info_rows = "".join(f"<tr><th>{escape(label)}</th><td>{escape(value) if value else '<span>Chưa điền</span>'}</td></tr>" for label, value in info_lines)
-    provenance = "".join(f"<li>{escape(str(entry['filename']))}: {escape(str(entry['status']))} — {entry['records']} dòng</li>" for entry in metadata["files"])
-    warnings = "".join(f"<li>{escape(str(message))}</li>" for message in metadata["warnings"])
-    return HTMLResponse("<!doctype html><html lang='vi'><meta charset='utf-8'><title>Biểu khảo sát</title><style>body{font:15px Arial,sans-serif;margin:1.5rem;color:#0f172a}td,th{border:1px solid #cbd5e1;padding:.45rem .6rem}table{border-collapse:collapse;width:100%;margin-bottom:1.25rem}button{margin:.75rem 0;padding:.45rem .9rem;cursor:pointer}h2{margin:1.25rem 0 .5rem;font-size:1.05rem}@media print{button{display:none}}</style><h1>Biểu khảo sát số liệu hoạt động — bản xem để in</h1><p>Kiểm tra lại thông tin cơ sở, số liệu và nguồn trước khi tính. Bản xem này gồm thông tin chung và dữ liệu Scope 1/2; tải Excel để xem toàn bộ mẫu.</p><button onclick='window.print()'>In trang</button><h2>Thông tin chung của cơ sở</h2><table><tbody>" + info_rows + "</tbody></table><h2>Số liệu hoạt động Scope 1/2</h2><table><thead><tr><th>Ô khảo sát</th><th>Nguồn</th><th>Tháng</th><th>Số lượng</th><th>Đơn vị</th></tr></thead><tbody>" + rows + "</tbody></table><h2>Chứng từ</h2><ul>" + provenance + "</ul><h2>Cần rà soát</h2><ul>" + warnings + "</ul></html>")
+    empty_badge = '<span style="color:#94a3b8">Chưa điền</span>'
+    info_rows = "".join(
+        f"<tr><th style='text-align:left;width:32%;background:#f8fafc'>{escape(label)}</th><td>{escape(val) if val else empty_badge}</td></tr>"
+        for label, val in info_lines
+    )
+    provenance = "".join(f"<li>{escape(str(entry['filename']))}: {escape(str(entry['status']))} — {entry['records']} dòng</li>" for entry in metadata['files'])
+    warnings = "".join(f"<li>{escape(str(message))}</li>" for message in metadata['warnings'])
+    return HTMLResponse("<!doctype html><html lang='vi'><meta charset='utf-8'><title>Biểu khảo sát</title><style>body{font:15px Arial,sans-serif;margin:1.5rem;color:#0f172a}td,th{border:1px solid #cbd5e1;padding:.45rem .6rem}table{border-collapse:collapse;width:100%;margin-bottom:1.25rem}button{margin:.75rem 0;padding:.45rem .9rem;cursor:pointer}h2{margin:1.25rem 0 .5rem;font-size:1.05rem}@media print{button{display:none}}</style><h1>Biểu khảo sát số liệu hoạt động — bản xem để in</h1><p>Kiểm tra lại thông tin cơ sở, số liệu và nguồn trước khi tính. Bản xem này gồm thông tin chung (CV 1790/VNL-P16) và dữ liệu Scope 1/2 được hỗ trợ; tải Excel để xem toàn bộ mẫu.</p><button onclick='window.print()'>In trang</button><h2>Thông tin chung của cơ sở (CV 1790/VNL-P16)</h2><table><tbody>" + info_rows + "</tbody></table><h2>Số liệu hoạt động Scope 1/2</h2><table><thead><tr><th>Ô khảo sát</th><th>Nguồn</th><th>Tháng</th><th>Số lượng</th><th>Đơn vị</th></tr></thead><tbody>" + rows + "</tbody></table><h2>Chứng từ</h2><ul>" + provenance + "</ul><h2>Cần rà soát</h2><ul>" + warnings + "</ul></html>")
 
 
 class SurveyWorkbookSaveRequest(BaseModel):

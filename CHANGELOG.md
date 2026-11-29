@@ -6,6 +6,12 @@ Lịch sử thay đổi tính năng của EcoStream. Các mục cũ phản ánh 
 
 ## [Chưa phát hành] — Bản web + 4 tính năng AI
 
+### Gộp với nhánh GitHub (giao diện tối/tiếng Anh, sắp xếp lại `data/`)
+- Gộp giao diện Cài đặt (sáng/tối, VI/EN) và Hỗ trợ với các phần AI, đăng nhập, che thông tin; cập nhật bảng dịch VI/EN cho nội dung bản web có AI.
+- Khôi phục 3 mẫu biểu bắt buộc vào `data/templates/` (đợt sắp xếp lại `data/` đã xóa `data/test_documents/` khiến app không tạo được biểu khảo sát/báo cáo); `TEMPLATES` trỏ về thư mục mới.
+- Cập nhật test, script, tài liệu, `docker-compose.yml` theo bố cục `data/dataset_01…03`.
+- Viết lại phần đếm dòng CSV Scope 3 (`scope3_records`) bị mất khi gỡ `ExtractionEngine`, không phụ thuộc module đã xóa.
+
 ### Chỉ còn bản web
 - Gỡ bản desktop/offline: `scripts/desktop_launcher.py`, `scripts/build_desktop_app.py`, `scripts/installer_windows.iss`, `scripts/ecostream.ico`, `build_windows_exe.bat`, `EcoStream.spec`, `requirements-desktop.txt`, `.github/workflows/build-desktop.yml` và các nhánh `sys.frozen`/`LOCALAPPDATA` trong mã.
 - Đăng nhập theo doanh nghiệp: `ECOSTREAM_ORG_KEYS` (1 `org_id` = 1 doanh nghiệp), cookie phiên HttpOnly ký HMAC, header `X-Org-Key` cho client API. Mỗi doanh nghiệp chỉ truy cập được đợt kiểm kê của mình. Khóa quản trị `ECOSTREAM_API_KEY` vẫn dùng được.

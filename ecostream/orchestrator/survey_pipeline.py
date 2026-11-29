@@ -51,6 +51,34 @@ def _meta(workspace: BlackboardWorkspace):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+_SCOPE3_HEADER_HINTS = (
+    ("vận đơn", "tuyến vận chuyển", "quãng đường", "khối lượng (tấn)", "nhà vận chuyển"),   # freight logs
+    ("mua hàng", "hạng mục mua sắm", "nhà cung cấp", "đơn mua"),                             # purchased goods/spend
+)
+
+
+def _count_scope3_rows(path: str) -> int:
+    """Count data rows of a Scope 3 CSV ledger (freight or purchases). These are reported as
+    read but never added to the Scope 1/2 survey; fuel/electricity ledgers return 0."""
+    import csv
+
+    if Path(path).suffix.lower() != ".csv":
+        return 0
+    try:
+        with open(path, encoding="utf-8-sig", newline="") as stream:
+            rows = [row for row in csv.reader(stream) if any(cell.strip() for cell in row)]
+    except (OSError, UnicodeDecodeError, csv.Error):
+        return 0
+    if len(rows) < 2:
+        return 0
+    header = " | ".join(rows[0]).casefold()
+    if "nhiên liệu" in header or "kwh" in header:
+        return 0
+    if not any(sum(hint in header for hint in group) >= 2 for group in _SCOPE3_HEADER_HINTS):
+        return 0
+    return len(rows) - 1
+
+
 def prepare_survey(
     files: list[str],
     company: str,
@@ -100,11 +128,16 @@ def prepare_survey(
         name = Path(path).name
         count = sum(1 for item in data.items if item.source_document == name)
         aux_used = any(w.startswith(f"{name}: đã trích xuất đầy đủ") for w in data.warnings)
+        scope3_count = _count_scope3_rows(path)
         if name in ai_names:
             status = "đang chờ AI đọc"
+        elif scope3_count and not count:
+            status = "đã đọc dữ liệu Scope 3 — chưa tính trong luồng Scope 1/2"
+            generic = f"{name}: chưa trích xuất được số liệu Scope 1/2 có tháng, số lượng và đơn vị; cần điền biểu khảo sát thủ công"
+            data.warnings = [w for w in data.warnings if w != generic]
         else:
             status = "đã dùng để điền khảo sát" if (count or aux_used) else "chưa dùng — cần rà soát"
-        manifest.append({"filename": name, "records": count, "status": status})
+        manifest.append({"filename": name, "records": count, "scope3_records": scope3_count, "status": status})
         workspace.store_raw_input(path)
     if not data.items and not ai_documents:
         data.warnings.append("Không có số liệu Scope 1/2 hợp lệ; tải biểu khảo sát về để điền thủ công trước khi tính")

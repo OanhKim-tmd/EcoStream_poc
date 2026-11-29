@@ -11,7 +11,7 @@ docker compose build
 docker compose up
 ```
 
-Compose ánh xạ cổng máy chủ 8000 vào cổng 8000 trong container và mount `runs/`, `data/samples/` từ máy chủ. Dừng bằng `Ctrl+C`; để chạy nền có thể dùng `docker compose up -d` và dừng bằng `docker compose down`.
+Compose ánh xạ cổng máy chủ 8000 vào cổng 8000 trong container và mount `runs/` từ máy chủ. Dừng bằng `Ctrl+C`; để chạy nền có thể dùng `docker compose up -d` và dừng bằng `docker compose down`.
 
 Trước khi triển khai:
 
@@ -38,7 +38,7 @@ EcoStream chỉ còn bản web: app và trang giới thiệu dùng chung một c
 3. **Ổ đĩa bền vững.** Gói free của Render không có disk: mỗi lần deploy/restart sẽ mất `runs/` và cache AI. Dùng gói có Disk (Render) hoặc Volume (Railway) mount vào `/data`, đặt `ECOSTREAM_RUNS_DIR=/data/runs`, và bảo đảm thư mục ghi được bởi uid 1000. Nếu chấp nhận dữ liệu tạm, nhắc người dùng tải file về ngay sau khi tính.
 4. **Cold start.** Gói free ngủ khi không có truy cập; lần mở đầu mất khoảng 30–60 giây. Trước buổi demo, mở web trước vài phút. Đặt `AI_DEMO_CACHE=true` để ảnh mẫu trong `data/ai_demo_samples/` luôn có kết quả ngay cả khi mạng hội trường chập chờn hoặc hết quota.
 5. **Job nền.** AI đọc chứng từ trong một luồng nền của chính tiến trình web, nên chạy **1 instance**. Nếu máy chủ khởi động lại khi job đang chạy, job báo lỗi và người dùng bấm "Thử lại" (tệp đã đọc xong lấy từ cache, không tốn quota).
-6. Sau khi deploy: đăng nhập bằng một mã trong `ECOSTREAM_ORG_KEYS`, chạy thử với ảnh mẫu và bộ `data/demo_full_2026/`, xem `/api/ai/status`.
+6. Sau khi deploy: đăng nhập bằng một mã trong `ECOSTREAM_ORG_KEYS`, chạy thử với ảnh mẫu và bộ `data/dataset_01_ecogarment_2026/inputs/`, xem `/api/ai/status`.
 
 ### Free Tier và dữ liệu thật
 

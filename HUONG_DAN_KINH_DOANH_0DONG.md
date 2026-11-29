@@ -5,7 +5,7 @@ Tài liệu này thay cho các hướng dẫn cũ có nội dung thương mại 
 ## Trước khi cung cấp cho bên khác
 
 1. Xác định chính xác phạm vi tính năng đang vận hành và giới hạn đã nêu trong [README.md](README.md).
-2. Rà soát quy định kiểm kê KNK và biểu mẫu chính thức đang áp dụng; tài liệu trong `data/test_documents/` chỉ là tài liệu tham khảo lưu trong dự án.
+2. Rà soát quy định kiểm kê KNK và biểu mẫu chính thức đang áp dụng; tài liệu tham khảo trước đây trong `data/test_documents/` (nay xem trong lịch sử git, commit `bc0d9a0`) chỉ là tài liệu tham khảo lưu trong dự án.
 3. Định nghĩa quy trình kiểm tra số liệu, hệ số, đơn vị, nguồn chứng cứ, người phê duyệt và truy vết thay đổi.
 4. Thiết lập điều khoản xử lý dữ liệu, quyền truy cập, lưu trữ, sao lưu và xóa chứng từ; không sử dụng dữ liệu doanh nghiệp cho mục đích khác khi chưa có cơ sở/đồng ý phù hợp.
 5. Nếu triển khai mạng, cấu hình secret `ECOSTREAM_API_KEY`, HTTPS, xác thực và phân quyền đầy đủ. API key đơn lẻ không tạo ra mô hình đa thuê bao an toàn.

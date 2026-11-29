@@ -343,7 +343,7 @@ MOBILE_FLEET_SPECS = [
 ]
 
 
-def generate_full_survey_excel(output_path: str = "data/samples/du_lieu_gia_lap_full_2026.xlsx") -> str:
+def generate_full_survey_excel(output_path: str = "data/dataset_01_ecogarment_2026/inputs/du_lieu_gia_lap_full_2026.xlsx") -> str:
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     wb = openpyxl.Workbook()
 
@@ -491,8 +491,8 @@ def generate_full_survey_excel(output_path: str = "data/samples/du_lieu_gia_lap_
 
 
 if __name__ == "__main__":
-    full_input_samples = str(ROOT / "data" / "samples" / "du_lieu_gia_lap_full_2026.xlsx")
-    full_input_demo = str(ROOT / "data" / "demo_full_2026" / "du_lieu_gia_lap_full_2026.xlsx")
+    full_input_samples = str(ROOT / "data" / "dataset_01_ecogarment_2026" / "inputs" / "du_lieu_gia_lap_full_2026.xlsx")
+    full_input_demo = str(ROOT / "data" / "dataset_01_ecogarment_2026" / "inputs" / "du_lieu_gia_lap_full_2026.xlsx")
     generate_full_survey_excel(full_input_samples)
     generate_full_survey_excel(full_input_demo)
     print(f"Generated full simulated input workbook:\n  - {full_input_samples}\n  - {full_input_demo}")
@@ -512,7 +512,7 @@ if __name__ == "__main__":
     import shutil
     for fname in ("Bang_khao_sat_da_dien.xlsx", "GHGs_inventory_da_tinh.xlsx", "Bao_cao_kiem_ke_KNK.docx"):
         shutil.copy2(run_deliv / fname, ROOT / fname)
-        shutil.copy2(run_deliv / fname, ROOT / "data" / "demo_full_2026" / fname)
+        shutil.copy2(run_deliv / fname, ROOT / "data" / "dataset_01_ecogarment_2026" / "inputs" / fname)
     print(f"Completed full survey & calculation run: {run_id}")
     print(f"  Total extracted records: {len(prep['items'])}")
     print(f"  Scope 1 (tCO2e): {calc['summary']['scope_1_tonnes']:,.3f}")

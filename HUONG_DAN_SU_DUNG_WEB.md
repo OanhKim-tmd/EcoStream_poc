@@ -53,7 +53,7 @@ Nếu biểu khảo sát có sinh khối, chất thải, than bùn, LNG, dầu h
 
 ## 4. Dữ liệu demo
 
-Dữ liệu trong `data/demo_full_2026/` và ảnh hóa đơn trong `data/ai_demo_samples/` được gắn nhãn giả lập. Khi máy chủ đặt `AI_DEMO_CACHE=true`, các ảnh mẫu được trả kết quả AI lưu sẵn, không cần mạng. Xem `data/demo_full_2026/README.txt` để biết file nào cần tải, các giá trị dùng để kiểm tra và các nguồn chưa được tính. Đây không phải chứng từ thật, không có giá trị pháp lý và không dùng làm kết quả đã thẩm định.
+Dữ liệu trong `data/dataset_01_ecogarment_2026/`, `data/dataset_02_fuel_pdfs_12mo/`, `data/dataset_03_minimal/` và ảnh hóa đơn trong `data/ai_demo_samples/` được gắn nhãn giả lập. Khi máy chủ đặt `AI_DEMO_CACHE=true`, các ảnh mẫu được trả kết quả AI lưu sẵn, không cần mạng. Xem `data/demo_full_2026/README.txt` để biết file nào cần tải, các giá trị dùng để kiểm tra và các nguồn chưa được tính. Đây không phải chứng từ thật, không có giá trị pháp lý và không dùng làm kết quả đã thẩm định.
 
 ## 5. Lưu trữ và riêng tư
 
@@ -68,7 +68,7 @@ Khi bật AI, nội dung PDF scan/ảnh hóa đơn và các dòng hàng hóa đ�
 - Không tự nội suy tháng bị thiếu hoặc tự suy đoán số liệu giảm nhẹ/hạn ngạch.
 - PDF scan và ảnh chỉ đọc được khi bật AI; AI có thể đọc sai, nên mọi ô AI phải được duyệt.
 - Chỉ nhiên liệu có hệ số riêng mới được tính; các nhiên liệu khác được giữ trong biểu nhưng ghi "CHƯA TÍNH".
-- Tài liệu tham khảo pháp lý nằm trong `data/test_documents/`; kiểm tra văn bản đang có hiệu lực và hướng dẫn chính thức trước khi lập hồ sơ.
+- Tài liệu tham khảo pháp lý không còn nằm trong repository (xem lịch sử git, commit `bc0d9a0`); kiểm tra văn bản đang có hiệu lực và hướng dẫn chính thức trước khi lập hồ sơ.
 
 ## API khảo sát chính
 

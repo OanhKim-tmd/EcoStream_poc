@@ -17,7 +17,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "data" / "demo_full_2026"
+OUT = ROOT / "data" / "dataset_01_ecogarment_2026" / "inputs"
 NOTICE = "DU LIEU GIA LAP - KHONG CO GIA TRI PHAP LY"
 
 

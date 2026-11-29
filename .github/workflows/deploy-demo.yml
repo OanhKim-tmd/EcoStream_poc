@@ -1,0 +1,45 @@
+name: Deploy Static Demo to GitHub Pages
+
+on:
+  push:
+    branches: [web_demo]
+    paths:
+      - 'docs/**'
+      - 'data/dataset_01_ecogarment_2026/**'
+      - 'scripts/build_static_demo.py'
+      - '.github/workflows/deploy-demo.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install openpyxl
+
+      - name: Build static demo
+        run: python scripts/build_static_demo.py
+
+      - name: Deploy to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./docs
+          publish_branch: gh-pages
+          force_orphan: true
+          commit_message: "deploy: update static demo [skip ci]"

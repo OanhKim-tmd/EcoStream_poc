@@ -2,7 +2,7 @@
 """Generate realistic, official-style Vietnamese PDF invoices & regulatory dossiers (2026)
 covering 100% of fields in Bang_khao_sat_da_dien.xlsx.
 
-Generates 6 multi-page PDF documents in data/samples/pdf_invoices_2026/:
+Generates 6 multi-page PDF documents in data/dataset_01_ecogarment_2026/inputs/:
   1. 01_Hoa_don_dien_EVN_12_thang_2026.pdf        (EVN NĐ 70/2025 & TT 32/2025 e-invoices, 12 months + Solar PV)
   2. 02_Hoa_don_nhien_lieu_co_dinh_2026.pdf       (Petrolimex/TKV/PVGas VAT invoices for all 23 stationary fuels, 12 months)
   3. 03_Hoa_don_nhien_lieu_di_dong_2026.pdf       (Fleet fuel VAT invoices for all 18 mobile vehicle groups, 12 months)
@@ -41,7 +41,7 @@ from scripts.generate_full_survey_data import (
     _build_extra_cells,
 )
 
-OUT_DIR = ROOT / "data" / "samples" / "pdf_invoices_2026"
+OUT_DIR = ROOT / "data" / "dataset_01_ecogarment_2026" / "inputs"
 
 
 def _styles():
@@ -609,8 +609,8 @@ def generate_all_pdfs(out_dir: Path = OUT_DIR) -> list[Path]:
     build_wastewater_industrial_mining_pdf(files[4])
     build_general_and_mitigation_pdf(files[5])
 
-    # Mirror into data/demo_full_2026/pdf_invoices_2026 as well
-    demo_pdf_dir = ROOT / "data" / "demo_full_2026" / "pdf_invoices_2026"
+    # Mirror into data/dataset_01_ecogarment_2026/inputs as well
+    demo_pdf_dir = ROOT / "data" / "dataset_01_ecogarment_2026" / "inputs"
     demo_pdf_dir.mkdir(parents=True, exist_ok=True)
     import shutil
     for f in files:

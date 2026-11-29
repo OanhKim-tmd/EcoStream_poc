@@ -14,7 +14,8 @@ from openpyxl import load_workbook
 from openpyxl.utils import get_column_letter
 
 SURVEY_NAME = "06.01.2025.-Bang-khao-sat-SLHD-cap-co-so-VN.xlsx"
-TEMPLATES = Path(__file__).resolve().parents[2] / "data" / "test_documents"
+# Official blank templates the app fills in (survey, inventory workbook, Word report).
+TEMPLATES = Path(__file__).resolve().parents[2] / "data" / "templates"
 
 # Survey row (in sheet 1.1), inventory row (in S1-Stationary/Mobile Combustion), standard unit.
 # Covers all 23 rows (rows 4..26, STT 1..23) of sheet 1.1 in the facility survey template.

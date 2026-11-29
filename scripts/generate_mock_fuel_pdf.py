@@ -529,8 +529,8 @@ def generate_12_monthly_fuel_pdfs(output_dir: str | Path, year: int = 2026) -> L
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Generate synthetic 12-month Vietnamese Fuel VAT E-Invoice PDFs.")
-    parser.add_argument("--out-dir", type=str, default="data/demo_fuel_2026_12months", help="Directory for 12 monthly PDFs")
-    parser.add_argument("--bundle-out", type=str, default="data/demo_fuel_2026_12months/hoa_don_xang_dau_12_thang_2026.pdf", help="Path for consolidated 12-page PDF")
+    parser.add_argument("--out-dir", type=str, default="data/dataset_02_fuel_pdfs_12mo", help="Directory for 12 monthly PDFs")
+    parser.add_argument("--bundle-out", type=str, default="data/dataset_02_fuel_pdfs_12mo/hoa_don_xang_dau_12_thang_2026.pdf", help="Path for consolidated 12-page PDF")
     parser.add_argument("--year", type=int, default=2026, help="Invoice year")
     args = parser.parse_args()
 

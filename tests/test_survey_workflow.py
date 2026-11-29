@@ -16,7 +16,7 @@ from ecostream.ingestion.survey_workbook import (
 from ecostream.orchestrator.survey_pipeline import prepare_survey, calculate_survey, INVENTORY_FILE, REPORT_FILE, SURVEY_FILE
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLE = ROOT / "data/samples/input.xlsx"
+SAMPLE = ROOT / "data/dataset_03_minimal/input.xlsx"
 
 
 class SurveyWorkflowTests(unittest.TestCase):
@@ -28,8 +28,8 @@ class SurveyWorkflowTests(unittest.TestCase):
         self.outputs = Path(self.tmp.name) / self.run_id / "deliverables"
 
     def test_evn_invoice_pdf_uses_only_active_energy_total(self):
-        invoice = ROOT / "data/samples/sample_evn_bill.pdf"
-        annual = ROOT / "data/samples/sample_evn_annual_2026.pdf"
+        invoice = ROOT / "data/dataset_03_minimal/sample_evn_bill.pdf"
+        annual = ROOT / "data/dataset_03_minimal/sample_evn_annual_2026.pdf"
         extracted = extract_documents([str(invoice), str(annual)], 2026)
         self.assertEqual(len(extracted.items), 11)
         self.assertEqual({item.month for item in extracted.items}, {1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12})
@@ -448,8 +448,8 @@ class SurveyWorkflowTests(unittest.TestCase):
 
     def test_extra_cells_thong_tin_chung_does_not_crash_prepare(self):
         from unittest.mock import patch
-        full_xlsx = ROOT / "data/samples/du_lieu_gia_lap_full_2026.xlsx"
-        pdf_06 = ROOT / "data/samples/pdf_invoices_2026/06_Ho_so_co_so_va_giam_nhe_KNK_2026.pdf"
+        full_xlsx = ROOT / "data/dataset_01_ecogarment_2026/inputs/du_lieu_gia_lap_full_2026.xlsx"
+        pdf_06 = ROOT / "data/dataset_01_ecogarment_2026/inputs/06_Ho_so_co_so_va_giam_nhe_KNK_2026.pdf"
         if not full_xlsx.exists() or not pdf_06.exists():
             self.skipTest("Full mock dataset not present")
         client = TestClient(app)

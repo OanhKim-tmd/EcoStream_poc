@@ -20,7 +20,7 @@ from ecostream.orchestrator.survey_pipeline import (
 from ecostream.ingestion.survey_workbook import SurveyValidationError
 
 ROOT = Path(__file__).resolve().parents[1]
-DEMO_INPUT = ROOT / "data" / "samples" / "input.xlsx"
+DEMO_INPUT = ROOT / "data" / "dataset_03_minimal" / "input.xlsx"
 
 
 def _collect_inputs(paths: list[str]) -> list[str]:
@@ -60,7 +60,7 @@ def _print_result(outcome: dict, run_id: str, runs_dir: str | None) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ecostream", description="EcoStream: kiểm kê KNK cấp cơ sở (Scope 1/2)")
-    parser.add_argument("--demo", action="store_true", help="Chạy dữ liệu mẫu data/samples/input.xlsx")
+    parser.add_argument("--demo", action="store_true", help="Chạy dữ liệu mẫu data/dataset_03_minimal/input.xlsx")
     parser.add_argument("--input", nargs="+", metavar="PATH", help="Tệp hoặc thư mục chứng từ")
     parser.add_argument("--company", default="Cơ sở kiểm kê", help="Tên doanh nghiệp")
     parser.add_argument("--facility", default="Nhà máy", help="Tên cơ sở")

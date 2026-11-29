@@ -128,7 +128,7 @@ Có thể dùng bộ dữ liệu giả lập đã có:
 python -m ecostream.app
 ```
 
-Mở giao diện, điền thông tin cơ sở rồi tải các tệp trong `data/demo_full_2026/` theo hướng dẫn tại `data/demo_full_2026/README.txt`. Để thử AI không cần khóa API: đặt `AI_ENABLED=true AI_DEMO_CACHE=true`, bật AI ở bước 2 và tải các ảnh trong `data/ai_demo_samples/`. Dữ liệu này chỉ phục vụ thử nghiệm, không phải chứng từ thật hay kết quả đã thẩm định. Để tạo lại một số bộ demo, xem các script `scripts/generate_*.py` tương ứng.
+Mở giao diện, điền thông tin cơ sở rồi tải các tệp trong `data/dataset_01_ecogarment_2026/inputs/` (hoặc `data/dataset_02_fuel_pdfs_12mo/`, `data/dataset_03_minimal/`). Để thử AI không cần khóa API: đặt `AI_ENABLED=true AI_DEMO_CACHE=true`, bật AI ở bước 2 và tải các ảnh trong `data/ai_demo_samples/`. Dữ liệu này chỉ phục vụ thử nghiệm, không phải chứng từ thật hay kết quả đã thẩm định. Để tạo lại một số bộ demo, xem các script `scripts/generate_*.py` tương ứng.
 
 ## Kiểm thử
 
@@ -144,24 +144,26 @@ Giao diện dùng Tailwind CSS build sẵn (`ecostream/app/static/vendor/app.css
 bash scripts/build_offline_assets.sh
 ```
 
-## Tài liệu nguồn trong `data/test_documents/`
+## Mẫu biểu trong `data/templates/`
 
-Thư mục này lưu tài liệu tham khảo và mẫu nghiệp vụ để phát triển/đối chiếu, không phải thư mục đầu vào bắt buộc khi chạy ứng dụng:
+Ứng dụng **bắt buộc** cần 3 tệp mẫu này để tạo đầu ra (không xóa hoặc đổi tên):
 
-| Tệp | Nội dung nhận diện từ tài liệu |
+| Tệp | Dùng để |
 | --- | --- |
-| `06.01.2025.-Bang-khao-sat-SLHD-cap-co-so-VN.xlsx` | Biểu khảo sát số liệu hoạt động cấp cơ sở; ứng dụng dùng tệp này làm mẫu khảo sát. |
-| `17-btnmt.pdf` | Thông tư 17/2022/TT-BTNMT; tài liệu về kỹ thuật đo đạc, báo cáo, thẩm định giảm nhẹ phát thải và kiểm kê KNK trong lĩnh vực quản lý chất thải. |
-| `20.05.25.-IE.-QDPL-Viet-Nam-ve-KK-KNK-Ms.-Huyen.pdf` | Tài liệu trình bày các quy định pháp luật Việt Nam về kiểm kê KNK, do Viện Năng lượng trình bày (05/2025). |
-| `20.5.2025.-Dao-tao-KK-KNK-co-so-thuc-hanh.pdf` | Tài liệu hướng dẫn thực hành kiểm kê KNK cấp cơ sở cho nhà máy nhiệt điện than (05/2025). |
-| `20.5.2025.-Tong-quan-ppl-theo-IPCC.pdf` | Tài liệu tổng quan phương pháp luận kiểm kê KNK theo hướng dẫn quốc tế và quy định Việt Nam (05/2025). |
-| `2.-ND06._GHGs-Report-NS2PC_Final_VN (1).docx` | Báo cáo kiểm kê KNK của một cơ sở/doanh nghiệp; tài liệu tham khảo cấu trúc và nội dung báo cáo. |
-| `2. Pham_vi_cong_viec_Bao_cao_ket_qua_giam_nhe_KNK_NMND.docx` | Tài liệu phạm vi công việc báo cáo kết quả giảm nhẹ KNK cho nhà máy nhiệt điện. |
-| `Bao_cao_cụ_thể_theo_mau_ND06.docx` | Báo cáo mẫu/tham khảo theo cấu trúc Nghị định 06. |
-| `_GHGs-inventory.xlsx` | Workbook kiểm kê KNK mẫu, dùng tham khảo cấu trúc bảng tính. |
-| `USTH_Inn 2026_EcoStream - Dịch vụ kiểm kê phân tich phát thải carbon được hỗ trợ bởi nền tảng AI (4).docx` | Tài liệu giới thiệu/đề xuất EcoStream; không phải đặc tả xác nhận mọi tính năng đã triển khai. |
+| `06.01.2025.-Bang-khao-sat-SLHD-cap-co-so-VN.xlsx` | Mẫu biểu khảo sát số liệu hoạt động cấp cơ sở (CV 1790/VNL-P16). |
+| `_GHGs-inventory.xlsx` | Mẫu workbook kiểm kê KNK. |
+| `2.-ND06._GHGs-Report-NS2PC_Final_VN (1).docx` | Lấy khổ giấy/kiểu chữ cho báo cáo Word; nội dung mẫu bị loại bỏ để không lọt dữ liệu ví dụ. |
 
-Danh mục trên chỉ mô tả nội dung nhận diện được từ tên và tài liệu; cần đọc bản gốc để xác minh điều khoản, hiệu lực, biểu mẫu và phương pháp. Phần mềm không tự bảo đảm tuân thủ chỉ vì tham chiếu các tài liệu này.
+Các tài liệu tham khảo pháp lý/đào tạo trước đây nằm trong `data/test_documents/` (Thông tư 17/2022/TT-BTNMT, tài liệu Viện Năng lượng 05/2025, báo cáo mẫu NĐ 06…) đã được gỡ khỏi repository; xem lại trong lịch sử git (commit `bc0d9a0`) khi cần đối chiếu. Phần mềm không tự bảo đảm tuân thủ chỉ vì tham chiếu các tài liệu này.
+
+### Bộ dữ liệu giả lập trong `data/`
+
+| Thư mục | Nội dung |
+| --- | --- |
+| `dataset_01_ecogarment_2026/inputs/` | Bộ đầy đủ 12 tháng của một xưởng may giả lập: hóa đơn điện EVN, nhiên liệu cố định/di động (PDF, Excel, Word, CSV), hồ sơ cơ sở. |
+| `dataset_02_fuel_pdfs_12mo/` | 12 hóa đơn xăng dầu PDF có chữ (mỗi tháng một tệp) và bản gộp 12 tháng. |
+| `dataset_03_minimal/` | Bộ tối thiểu: `input.xlsx`, hóa đơn EVN, CSV vận chuyển và mua hàng (Scope 3, chỉ được báo "đã đọc"). |
+| `ai_demo_samples/`, `ai_demo_cache/` | Ảnh hóa đơn giả lập và kết quả AI lưu sẵn cho chế độ demo. |
 
 ## Cấu trúc chính
 
@@ -174,8 +176,8 @@ ecostream/                 Ứng dụng Python: web, khảo sát, tính toán, i
   reporting/               Tạo workbook/báo cáo
   factors/                  Cơ sở hệ số trong ứng dụng
 data/
-  test_documents/          Biểu mẫu và tài liệu nguồn tham khảo
-  samples/, demo_full_2026/ Dữ liệu mẫu và dữ liệu giả lập
+  templates/               3 mẫu biểu bắt buộc (khảo sát, workbook kiểm kê, báo cáo Word)
+  dataset_01…03/           Bộ dữ liệu giả lập để chạy thử
   ai_demo_samples/, ai_demo_cache/ Ảnh hóa đơn giả lập và kết quả AI lưu sẵn cho demo
 runs/                      Kết quả phát sinh (được bỏ qua khỏi Git)
 tests/                     Kiểm thử tự động
@@ -184,7 +186,7 @@ scripts/                    Tiện ích tạo dữ liệu mẫu và build CSS
 
 ## Ghi chú về phương pháp và pháp lý
 
-Tài liệu nguồn trong repository gồm Thông tư 17/2022/TT-BTNMT và tài liệu đào tạo/tổng quan được lưu trong `data/test_documents/`. Đây là nguồn tham khảo, không phải tư vấn pháp lý hoặc khẳng định về hiệu lực hiện hành. Trước khi lập báo cáo chính thức, cần đối chiếu văn bản pháp luật mới nhất, biểu mẫu có thẩm quyền, ranh giới kiểm kê, hệ số phát thải đúng kỳ và phương pháp áp dụng cho cơ sở.
+Các tài liệu pháp lý tham khảo (Thông tư 17/2022/TT-BTNMT, tài liệu đào tạo/tổng quan) chỉ là nguồn tham khảo, không phải tư vấn pháp lý hoặc khẳng định về hiệu lực hiện hành. Trước khi lập báo cáo chính thức, cần đối chiếu văn bản pháp luật mới nhất, biểu mẫu có thẩm quyền, ranh giới kiểm kê, hệ số phát thải đúng kỳ và phương pháp áp dụng cho cơ sở.
 
 Các tổng hợp do phần mềm tạo là kết quả xử lý theo dữ liệu đầu vào và logic đang triển khai; không mặc định tương đương kết quả trong workbook tham khảo, không được xem là báo cáo đã thẩm định và không tự động xác nhận điều kiện giảm nhẹ phát thải/hạn ngạch.
 

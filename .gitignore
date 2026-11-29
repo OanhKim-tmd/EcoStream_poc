@@ -234,3 +234,10 @@ data/samples/test_input.xlsx
 
 # Trash
 .trash/
+
+# macOS Finder metadata
+.DS_Store
+
+# EcoStream Ingestion Markdown Cache
+.claude/references/cache/*.md
+references/cache/*.md

@@ -1,11 +1,11 @@
-"""Generate realistic multi-sheet Excel mock file (data/samples/input.xlsx) with real-world edge cases."""
+"""Generate realistic multi-sheet Excel mock file (data/dataset_03_minimal/input.xlsx) with real-world edge cases."""
 
 import os
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 
 
-def generate_benchmark_excel(output_path: str = "data/samples/input.xlsx") -> str:
+def generate_benchmark_excel(output_path: str = "data/dataset_03_minimal/input.xlsx") -> str:
     os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
     wb = openpyxl.Workbook()
 
@@ -205,4 +205,4 @@ def generate_benchmark_excel(output_path: str = "data/samples/input.xlsx") -> st
 
 
 if __name__ == "__main__":
-    generate_benchmark_excel("data/samples/input.xlsx")
+    generate_benchmark_excel("data/dataset_03_minimal/input.xlsx")

@@ -676,7 +676,7 @@ def generate_annual_evn_bundle_pdf(
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Generate official NĐ 70/2025 & TT 32/2025 EVN e-invoice PDFs for EcoStream GHG PoC.")
-    parser.add_argument("--out", type=str, default="data/samples/sample_evn_bill.pdf", help="Output PDF file path")
+    parser.add_argument("--out", type=str, default="data/dataset_03_minimal/sample_evn_bill.pdf", help="Output PDF file path")
     parser.add_argument("--mode", choices=["single", "annual"], default="single", help="Generate single bill or 12-month annual bundle")
     parser.add_argument("--skip-month", type=int, default=None, help="Month to skip (1-12) to test seasonal interpolation")
     parser.add_argument("--month", type=int, default=3, help="Month for single bill mode (1-12)")
