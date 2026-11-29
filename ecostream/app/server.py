@@ -978,7 +978,7 @@ def assert_safe_to_serve(host: str) -> None:
         try:
             Fernet(encryption_key.encode("utf-8"))
         except (ValueError, TypeError):
-            problems.append("ECOSTREAM_ENCRYPTION_KEY không hợp lệ; dùng Fernet.generate_key()")
+            problems.append("ECOSTREAM_ENCRYPTION_KEY không phải khóa Fernet hợp lệ; tạo bằng Fernet.generate_key()")
     if problems:
         raise RuntimeError("Từ chối khởi động trên địa chỉ mạng: thiếu cấu hình bảo mật: " + ", ".join(problems))
 

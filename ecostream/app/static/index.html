@@ -120,20 +120,62 @@
         .ai-switch { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; font-weight: 600; }
         .login-overlay { position: fixed; inset: 0; background: rgba(15, 40, 25, .55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
         .login-overlay.hidden { display: none; }
-        .redact-overlay { position: fixed; inset: 0; background: rgba(10, 25, 18, .72); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px; }
+        .redact-overlay { position: fixed; inset: 0; background: rgba(9, 22, 15, .78); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px; }
         .redact-overlay.hidden { display: none; }
-        .redact-card { background: #fff; border-radius: 1rem; width: 100%; max-width: 1100px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; overflow: hidden; }
-        .redact-head, .redact-foot { padding: .85rem 1rem; border-bottom: 1px solid #e2f0db; font-size: .8rem; color: #173126; }
-        .redact-foot { border-bottom: 0; border-top: 1px solid #e2f0db; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
-        .redact-stage { flex: 1 1 auto; height: min(68vh, 900px); overflow: auto; background: #3b4a42; display: flex; align-items: flex-start; justify-content: center; padding: 12px; min-height: 240px; }
-        .redact-stage canvas { background: #fff; cursor: crosshair; touch-action: none; max-width: 100%; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
-        .redact-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .5rem; }
-        .redact-btn { padding: .4rem .8rem; border-radius: .5rem; font-size: .75rem; font-weight: 600; border: 1px solid #cce5c0; background: #fff; color: #235f3a; cursor: pointer; }
+        .redact-card { background: #fff; border-radius: 18px; width: 100%; max-width: 1180px; height: min(920px, calc(100vh - 24px)); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+        .rd-head { padding: 14px 18px 12px; border-bottom: 1px solid #e2f0db; }
+        .rd-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .rd-title h2 { font-size: 1rem; font-weight: 700; color: #091710; margin: 0; }
+        .rd-x { width: 32px; height: 32px; border-radius: 10px; border: 1px solid #e2f0db; background: #fff; color: #426451; font-size: 18px; line-height: 1; cursor: pointer; }
+        .rd-x:hover { background: #f5f9f4; }
+        .rd-progress { margin-top: 10px; display: flex; align-items: center; gap: 12px; }
+        .rd-step { font-size: .8rem; font-weight: 700; color: #2f7a4a; white-space: nowrap; }
+        .rd-bar { flex: 1; height: 6px; background: #e7f0e7; border-radius: 999px; overflow: hidden; }
+        .rd-bar > div { height: 100%; background: #2f7a4a; border-radius: 999px; transition: width .25s; }
+        .rd-file { margin-top: 6px; font-size: .78rem; color: #426451; word-break: break-all; }
+        .rd-rules { margin-top: 8px; display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: .74rem; color: #2c4a3c; }
+        .rd-rules b { white-space: nowrap; }
+        .rd-rules .hide { color: #111; } .rd-rules .keep { color: #2f7a4a; }
+        .rd-body { flex: 1; min-height: 0; display: flex; }
+        .rd-list { width: 210px; flex-shrink: 0; border-right: 1px solid #e2f0db; background: #f7faf7; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .rd-thumb { display: flex; gap: 8px; align-items: center; text-align: left; width: 100%; padding: 6px; border-radius: 12px; border: 2px solid transparent; background: #fff; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+        .rd-thumb:hover { border-color: #cce5c0; }
+        .rd-thumb.active { border-color: #2f7a4a; box-shadow: 0 0 0 3px rgba(47,122,74,.15); }
+        .rd-thumb canvas { width: 54px; height: 70px; object-fit: contain; border-radius: 6px; background: #eef2ee; flex-shrink: 0; }
+        .rd-thumb .meta { min-width: 0; font-size: .7rem; line-height: 1.3; color: #2c4a3c; }
+        .rd-thumb .meta .n { font-weight: 700; color: #091710; }
+        .rd-thumb .meta .f { color: #698574; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 118px; }
+        .rd-badge { display: inline-block; margin-top: 3px; padding: 1px 7px; border-radius: 999px; font-size: .64rem; font-weight: 700; }
+        .rd-badge.todo { background: #fef3c7; color: #92400e; }
+        .rd-badge.seen { background: #e7f0e7; color: #426451; }
+        .rd-badge.masked { background: #111; color: #fff; }
+        .rd-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .rd-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #e2f0db; }
+        .rd-tools .tip { margin-left: auto; font-size: .7rem; color: #698574; }
+        .redact-stage { flex: 1; min-height: 0; overflow: auto; background: #2f3a34; display: flex; align-items: center; justify-content: center; padding: 14px; }
+        .redact-stage canvas { background: #fff; cursor: crosshair; touch-action: none; box-shadow: 0 8px 28px rgba(0,0,0,.4); border-radius: 4px; }
+        .rd-foot { padding: 12px 16px; border-top: 1px solid #e2f0db; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .rd-foot .status { flex: 1; min-width: 160px; font-size: .78rem; color: #426451; }
+        .rd-foot .status b { color: #091710; }
+        .redact-btn { padding: .5rem .9rem; border-radius: .6rem; font-size: .78rem; font-weight: 600; border: 1px solid #cce5c0; background: #fff; color: #235f3a; cursor: pointer; white-space: nowrap; }
         .redact-btn:hover { background: #edf5e9; }
-        .redact-btn:disabled { opacity: .45; cursor: not-allowed; }
-        .redact-btn.primary { background: #2f7a4a; color: #fff; border-color: #235f3a; }
+        .redact-btn:disabled { opacity: .4; cursor: not-allowed; background: #fff; }
+        .redact-btn.primary { background: #2f7a4a; color: #fff; border-color: #235f3a; padding: .6rem 1.2rem; font-size: .85rem; }
         .redact-btn.primary:hover { background: #235f3a; }
-        .redact-hint { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: .5rem; padding: .45rem .6rem; margin-top: .5rem; font-size: .72rem; }
+        .redact-btn.primary.send { background: #0f5132; }
+        @media (max-width: 760px) {
+            .redact-overlay { padding: 0; }
+            .redact-card { height: 100vh; border-radius: 0; }
+            .rd-body { flex-direction: column; }
+            .rd-list { width: auto; flex-direction: row; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid #e2f0db; padding: 8px; }
+            .rd-thumb { width: auto; flex-shrink: 0; padding: 4px; }
+            .rd-thumb .meta { display: none; }
+            .rd-thumb canvas { width: 44px; height: 56px; }
+            .rd-tools .tip { display: none; }
+            .rd-rules { font-size: .7rem; }
+            .rd-foot .status { flex-basis: 100%; }
+            .rd-foot .redact-btn.primary { flex: 1; }
+        }
         .login-card { background: #fff; border-radius: 1.25rem; padding: 1.75rem; width: 100%; max-width: 380px; box-shadow: 0 24px 70px rgba(0,0,0,.25); }
         .login-card input { width: 100%; border: 1px solid #cce5c0; border-radius: .6rem; padding: .6rem .75rem; font-size: .875rem; margin-top: .75rem; }
     </style>
@@ -898,32 +940,41 @@
 <!-- Privacy: mask sensitive areas before scans/photos are sent to the AI provider -->
 <div id="redactOverlay" class="redact-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="redactTitle">
     <div class="redact-card">
-        <div class="redact-head">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;align-items:center">
-                <strong id="redactTitle" style="font-size:.95rem">Che thông tin trước khi gửi cho AI</strong>
-                <span id="redactPos" style="font-family:monospace"></span>
+        <div class="rd-head">
+            <div class="rd-title">
+                <h2 id="redactTitle">Che thông tin nhạy cảm trước khi gửi cho AI</h2>
+                <button type="button" class="rd-x" onclick="redactFinish(false)" aria-label="Hủy, không gửi">×</button>
             </div>
-            <div class="redact-hint">Kéo chuột (hoặc kéo tay) để tô đen <b>tên, mã số thuế, địa chỉ, số điện thoại, số tài khoản</b>. Giữ lại <b>ngày/kỳ hóa đơn</b> và <b>bảng hàng hóa (tên hàng, đơn vị, số lượng)</b> để AI đọc được. Ảnh bạn thấy ở đây chính là ảnh sẽ gửi đi, vùng đen được xóa trên máy chủ EcoStream trước khi gửi.</div>
-            <div class="redact-tools">
-                <button type="button" class="redact-btn" id="redactPrev" onclick="redactGo(-1)">← Trang trước</button>
-                <button type="button" class="redact-btn" id="redactNext" onclick="redactGo(1)">Trang sau →</button>
-                <button type="button" class="redact-btn" id="redactUndo" onclick="redactUndo()">Hoàn tác vùng vừa che</button>
-                <button type="button" class="redact-btn" id="redactClear" onclick="redactClearPage()">Bỏ hết vùng che trang này</button>
-                <span id="redactFileName" style="font-size:.72rem;color:#698574;word-break:break-all"></span>
+            <div class="rd-progress">
+                <span class="rd-step" id="redactStep">Hóa đơn 1/1 · Trang 1/1</span>
+                <div class="rd-bar"><div id="redactBar" style="width:0%"></div></div>
+            </div>
+            <div class="rd-file" id="redactFileName"></div>
+            <div class="rd-rules">
+                <b class="hide">■ Nên che:</b><span>tên công ty/người, mã số thuế, địa chỉ, số điện thoại, số tài khoản</span>
+                <b class="keep">✓ Giữ lại:</b><span>ngày/kỳ hóa đơn và bảng hàng hóa (tên hàng, đơn vị, số lượng) để AI đọc</span>
             </div>
         </div>
-        <div class="redact-stage" id="redactStage"><canvas id="redactCanvas"></canvas></div>
-        <div class="redact-foot">
-            <span id="redactSummary"></span>
-            <span style="display:flex;gap:.5rem">
-                <button type="button" class="redact-btn" onclick="redactFinish(false)">Hủy</button>
-                <button type="button" class="redact-btn primary" id="redactSend" onclick="redactFinish(true)">Gửi cho AI</button>
-            </span>
+        <div class="rd-body">
+            <nav class="rd-list" id="redactList" aria-label="Danh sách hóa đơn"></nav>
+            <div class="rd-main">
+                <div class="rd-tools">
+                    <button type="button" class="redact-btn" id="redactUndo" onclick="redactUndo()">↶ Hoàn tác</button>
+                    <button type="button" class="redact-btn" id="redactClear" onclick="redactClearPage()">Bỏ vùng che trang này</button>
+                    <span class="tip">Kéo chuột để tô đen · ← → chuyển trang · Ctrl+Z hoàn tác</span>
+                </div>
+                <div class="redact-stage" id="redactStage"><canvas id="redactCanvas" aria-label="Ảnh hóa đơn, kéo để tô đen"></canvas></div>
+            </div>
+        </div>
+        <div class="rd-foot">
+            <button type="button" class="redact-btn" id="redactPrev" onclick="redactGo(-1)">← Trước</button>
+            <span class="status" id="redactSummary"></span>
+            <button type="button" class="redact-btn" onclick="redactFinish(false)">Hủy</button>
+            <button type="button" class="redact-btn primary" id="redactPrimary" onclick="redactPrimary()">Hóa đơn tiếp theo →</button>
         </div>
     </div>
 </div>
 
-    <!-- Direct & Clean Logic Script -->
     <script>
         let selectedFiles = [];
         let latestRunId = null;
@@ -2343,7 +2394,7 @@
 
         // ── Redaction tool (privacy before AI) ──────────────────────────────
         // docs: [{name, pages:[{img, width, height}]}]; masks per doc: {pageIndex: [[x,y,w,h], ...]} in 0..1
-        const redact = { docs: [], doc: 0, page: 0, masks: {}, resolve: null, drag: null };
+        const redact = { docs: [], doc: 0, page: 0, masks: {}, seen: new Set(), resolve: null, drag: null };
 
         async function prepareRedaction(files) {
             const candidates = files.filter(f => /\.(png|jpe?g|heic|pdf)$/i.test(f.name));
@@ -2368,29 +2419,100 @@
         }
 
         function openRedactor(docs) {
-            redact.docs = docs; redact.doc = 0; redact.page = 0; redact.drag = null;
+            Object.assign(redact, { docs, doc: 0, page: 0, drag: null, seen: new Set() });
             redact.masks = Object.fromEntries(docs.map(d => [d.name, {}]));
             byId('sectionLoading').classList.add('hidden');
             byId('sectionInput').classList.remove('hidden');
             byId('redactOverlay').classList.remove('hidden');
-            drawRedactor();
+            buildRedactList();
+            redactShow(0, 0);
             return new Promise(resolve => { redact.resolve = resolve; });
         }
 
-        function currentPageBoxes() {
-            const doc = redact.docs[redact.doc];
-            const pm = redact.masks[doc.name];
-            return (pm[redact.page] = pm[redact.page] || []);
-        }
-
-        function totalMasks() {
-            return Object.values(redact.masks).reduce((n, pm) => n + Object.values(pm).reduce((m, b) => m + b.length, 0), 0);
-        }
-
+        const pageKey = (d, p) => `${d}:${p}`;
         function flatPages() {
             const out = [];
             redact.docs.forEach((d, di) => d.pages.forEach((_, pi) => out.push([di, pi])));
             return out;
+        }
+        function pageBoxes(d, p) {
+            const pm = redact.masks[redact.docs[d].name];
+            return (pm[p] = pm[p] || []);
+        }
+        const currentPageBoxes = () => pageBoxes(redact.doc, redact.page);
+        function totalMasks() {
+            return Object.values(redact.masks).reduce((n, pm) => n + Object.values(pm).reduce((m, b) => m + b.length, 0), 0);
+        }
+        function currentIndex() { return flatPages().findIndex(([d, p]) => d === redact.doc && p === redact.page); }
+
+        function paintPage(canvas, page, boxes, preview) {
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(page.img, 0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#000';
+            boxes.forEach(([x, y, w, h]) => ctx.fillRect(x * canvas.width, y * canvas.height, w * canvas.width, h * canvas.height));
+            if (preview) {
+                ctx.fillStyle = 'rgba(0,0,0,.75)';
+                ctx.fillRect(preview[0] * canvas.width, preview[1] * canvas.height, preview[2] * canvas.width, preview[3] * canvas.height);
+                ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+                ctx.strokeRect(preview[0] * canvas.width, preview[1] * canvas.height, preview[2] * canvas.width, preview[3] * canvas.height);
+            }
+        }
+
+        function buildRedactList() {
+            const list = byId('redactList');
+            list.replaceChildren();
+            const multiDoc = redact.docs.length > 1;
+            flatPages().forEach(([d, p]) => {
+                const doc = redact.docs[d];
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'rd-thumb';
+                btn.dataset.key = pageKey(d, p);
+                btn.onclick = () => redactShow(d, p);
+                const cv = document.createElement('canvas');
+                const page = doc.pages[p];
+                const k = 140 / Math.max(page.width, page.height);
+                cv.width = Math.round(page.width * k); cv.height = Math.round(page.height * k);
+                const meta = document.createElement('div');
+                meta.className = 'meta';
+                const n = document.createElement('div');
+                n.className = 'n';
+                n.textContent = doc.pages.length > 1 ? `Hóa đơn ${d + 1} · trang ${p + 1}` : `Hóa đơn ${d + 1}`;
+                const f = document.createElement('div');
+                f.className = 'f';
+                f.textContent = doc.name;
+                f.title = doc.name;
+                const badge = document.createElement('span');
+                badge.className = 'rd-badge';
+                meta.append(n, f, badge);
+                btn.append(cv, meta);
+                btn.title = `${doc.name}${doc.pages.length > 1 ? ' — trang ' + (p + 1) : ''}`;
+                list.append(btn);
+            });
+            refreshRedactList();
+        }
+
+        function refreshRedactList() {
+            document.querySelectorAll('#redactList .rd-thumb').forEach(btn => {
+                const [d, p] = btn.dataset.key.split(':').map(Number);
+                const boxes = pageBoxes(d, p);
+                paintPage(btn.querySelector('canvas'), redact.docs[d].pages[p], boxes);
+                const active = d === redact.doc && p === redact.page;
+                btn.classList.toggle('active', active);
+                if (active) btn.setAttribute('aria-current', 'true'); else btn.removeAttribute('aria-current');
+                const badge = btn.querySelector('.rd-badge');
+                if (boxes.length) { badge.className = 'rd-badge masked'; badge.textContent = `Đã che ${boxes.length} vùng`; }
+                else if (redact.seen.has(btn.dataset.key)) { badge.className = 'rd-badge seen'; badge.textContent = 'Đã xem'; }
+                else { badge.className = 'rd-badge todo'; badge.textContent = 'Chưa xem'; }
+            });
+        }
+
+        function redactShow(d, p) {
+            redact.doc = d; redact.page = p;
+            redact.seen.add(pageKey(d, p));
+            drawRedactor();
+            const active = document.querySelector(`#redactList .rd-thumb[data-key="${pageKey(d, p)}"]`);
+            if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
         }
 
         function drawRedactor(preview) {
@@ -2398,28 +2520,52 @@
             const page = doc.pages[redact.page];
             const canvas = byId('redactCanvas');
             const stage = byId('redactStage');
-            const maxW = Math.max(280, stage.clientWidth - 24);
-            const maxH = Math.max(280, stage.clientHeight - 24);
+            const maxW = Math.max(240, stage.clientWidth - 28);
+            const maxH = Math.max(240, stage.clientHeight - 28);
             const scale = Math.min(1, maxW / page.width, maxH / page.height);
             canvas.width = Math.round(page.width * scale);
             canvas.height = Math.round(page.height * scale);
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(page.img, 0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#000';
-            const boxes = currentPageBoxes().concat(preview ? [preview] : []);
-            boxes.forEach(([x, y, w, h]) => ctx.fillRect(x * canvas.width, y * canvas.height, w * canvas.width, h * canvas.height));
-            if (preview) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.strokeRect(preview[0] * canvas.width, preview[1] * canvas.height, preview[2] * canvas.width, preview[3] * canvas.height); }
+            paintPage(canvas, page, currentPageBoxes(), preview);
+            if (preview) return;  // dragging: skip the rest for smoothness
+
             const pages = flatPages();
-            const idx = pages.findIndex(([d, p]) => d === redact.doc && p === redact.page);
-            byId('redactPos').textContent = `Tệp ${redact.doc + 1}/${redact.docs.length} · trang ${redact.page + 1}/${doc.pages.length}`;
+            const idx = currentIndex();
+            byId('redactStep').textContent = `Hóa đơn ${redact.doc + 1}/${redact.docs.length}` + (doc.pages.length > 1 ? ` · Trang ${redact.page + 1}/${doc.pages.length}` : '');
+            byId('redactBar').style.width = `${Math.round(redact.seen.size / pages.length * 100)}%`;
             byId('redactFileName').textContent = doc.name;
             byId('redactPrev').disabled = idx <= 0;
-            byId('redactNext').disabled = idx >= pages.length - 1;
             byId('redactUndo').disabled = currentPageBoxes().length === 0;
             byId('redactClear').disabled = currentPageBoxes().length === 0;
+
+            const unseen = pages.length - redact.seen.size;
             const n = totalMasks();
-            byId('redactSummary').textContent = n ? `Đã che ${n} vùng trên ${pages.length} trang.` : `Chưa che vùng nào (${pages.length} trang sẽ được gửi nguyên vẹn).`;
-            byId('redactSend').textContent = n ? `Gửi cho AI (đã che ${n} vùng)` : 'Gửi cho AI (không che)';
+            const summary = byId('redactSummary');
+            summary.replaceChildren();
+            const strong = document.createElement('b');
+            strong.textContent = n ? `Đã che ${n} vùng` : 'Chưa che vùng nào';
+            summary.append(strong, document.createTextNode(unseen ? ` · còn ${unseen} trang chưa xem` : ` · đã xem đủ ${pages.length} trang`));
+
+            const btn = byId('redactPrimary');
+            btn.classList.remove('send');
+            if (idx < pages.length - 1) {
+                const [nd] = pages[idx + 1];
+                btn.textContent = nd !== redact.doc ? `Hóa đơn tiếp theo (${nd + 1}/${redact.docs.length}) →` : 'Trang tiếp theo →';
+            } else if (unseen) {
+                btn.textContent = 'Xem trang còn thiếu →';
+            } else {
+                btn.classList.add('send');
+                btn.textContent = n ? `✓ Gửi cho AI (đã che ${n} vùng)` : '✓ Gửi cho AI';
+            }
+            refreshRedactList();
+        }
+
+        function redactPrimary() {
+            const pages = flatPages();
+            const idx = currentIndex();
+            if (idx < pages.length - 1) { redactGo(1); return; }
+            const missing = pages.find(([d, p]) => !redact.seen.has(pageKey(d, p)));
+            if (missing) { redactShow(...missing); return; }
+            redactFinish(true);
         }
 
         function redactPoint(ev) {
@@ -2445,14 +2591,19 @@
             canvas.addEventListener('pointerup', end);
             canvas.addEventListener('pointercancel', () => { redact.drag = null; drawRedactor(); });
             window.addEventListener('resize', () => { if (!byId('redactOverlay').classList.contains('hidden')) drawRedactor(); });
+            document.addEventListener('keydown', ev => {
+                if (byId('redactOverlay').classList.contains('hidden')) return;
+                if (ev.key === 'ArrowRight') { ev.preventDefault(); redactGo(1); }
+                else if (ev.key === 'ArrowLeft') { ev.preventDefault(); redactGo(-1); }
+                else if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); redactUndo(); }
+            });
         })();
 
         function redactGo(step) {
             const pages = flatPages();
-            const idx = pages.findIndex(([d, p]) => d === redact.doc && p === redact.page) + step;
+            const idx = currentIndex() + step;
             if (idx < 0 || idx >= pages.length) return;
-            [redact.doc, redact.page] = pages[idx];
-            drawRedactor();
+            redactShow(...pages[idx]);
         }
 
         function redactUndo() { currentPageBoxes().pop(); drawRedactor(); }

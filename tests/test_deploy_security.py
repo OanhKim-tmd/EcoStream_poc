@@ -57,7 +57,9 @@ class StartupGuardTests(unittest.TestCase):
 
     def test_run_server_refuses_before_listening(self):
         """run_server must raise before uvicorn.run is ever called."""
-        with self._env(PORT="8123"), mock.patch.object(server.uvicorn, "run") as run:
+        # Never read the developer's real .env here: its keys would change the outcome.
+        with self._env(PORT="8123"), mock.patch.object(server, "load_env_file", return_value=[]), \
+                mock.patch.object(server.uvicorn, "run") as run:
             with self.assertRaises(RuntimeError):
                 server.run_server()
             run.assert_not_called()

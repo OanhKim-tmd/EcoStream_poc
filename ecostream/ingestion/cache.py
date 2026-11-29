@@ -48,15 +48,21 @@ class IngestionCache:
                     hasher.update(chunk)
         return hasher.hexdigest()
 
-    def _cache_path(self, sha256_hash: str) -> str:
-        if len(sha256_hash) != 64 or any(ch not in "0123456789abcdef" for ch in sha256_hash.lower()):
+    @staticmethod
+    def _validate_key(sha256_hash: str) -> str:
+        """Reject anything that is not a SHA-256 hex digest, in memory and on-disk modes alike."""
+        if (not isinstance(sha256_hash, str) or len(sha256_hash) != 64
+                or any(ch not in "0123456789abcdef" for ch in sha256_hash.lower())):
             raise ValueError("Invalid SHA-256 cache key")
-        return os.path.join(self.cache_dir, f"{sha256_hash}.enc")
+        return sha256_hash
+
+    def _cache_path(self, sha256_hash: str) -> str:
+        return os.path.join(self.cache_dir, f"{self._validate_key(sha256_hash)}.enc")
 
     def get(self, sha256_hash: str) -> Optional[str]:
         """Retrieve and decrypt cached markdown; unreadable entries become cache misses."""
         if self._fernet is None:
-            return self._memory_cache.get(sha256_hash)
+            return self._memory_cache.get(self._validate_key(sha256_hash))
         target_file = self._cache_path(sha256_hash)
         if not os.path.isfile(target_file):
             return None
@@ -71,7 +77,7 @@ class IngestionCache:
     def store(self, sha256_hash: str, markdown_content: str) -> str:
         """Encrypt converted markdown before storing it in the cache."""
         if self._fernet is None:
-            self._memory_cache[sha256_hash] = markdown_content
+            self._memory_cache[self._validate_key(sha256_hash)] = markdown_content
             return "<memory>"
         target_file = self._cache_path(sha256_hash)
         ciphertext = self._fernet.encrypt(markdown_content.encode("utf-8"))
