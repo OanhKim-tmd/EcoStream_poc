@@ -29,7 +29,7 @@ EcoStream là **ứng dụng web**; không còn bản desktop/offline. Không c�
 1. Điền tên doanh nghiệp, cơ sở, năm báo cáo và các thông tin chung nếu có.
 2. Chọn/tải một hoặc nhiều chứng từ.
 3. (Tùy chọn) Bật **"Dùng AI đọc PDF scan / ảnh hóa đơn"** và tích ô đồng ý gửi chứng từ tới nhà cung cấp AI. Nếu thấy cảnh báo **Free Tier**, chỉ dùng dữ liệu giả lập/kiểm thử.
-4. Bấm tạo khảo sát. Chứng từ có chữ được đọc ngay; PDF scan và ảnh được AI đọc ở chế độ nền, thanh tiến độ hiện ở bước 3 ("AI đang đọc chứng từ 2/5…"). Nếu AI lỗi, bấm **Thử lại** hoặc nhập tay.
+4. Bấm tạo khảo sát. Nếu bật AI, khung **"Che thông tin trước khi gửi cho AI"** hiện ra với từng ảnh/trang PDF scan: kéo chuột (hoặc kéo tay trên điện thoại) để tô đen tên, mã số thuế, địa chỉ, số điện thoại, số tài khoản. Giữ lại ngày/kỳ hóa đơn và bảng hàng hóa để AI đọc được. Ảnh trong khung chính là ảnh sẽ gửi đi. Bấm **Hủy** để quay lại mà không gửi gì. Chứng từ có chữ được đọc ngay; PDF scan và ảnh được AI đọc ở chế độ nền, thanh tiến độ hiện ở bước 3 ("AI đang đọc chứng từ 2/5…"). Nếu AI lỗi, bấm **Thử lại** hoặc nhập tay.
 5. Xem danh sách tệp được dùng/chưa dùng, các cảnh báo và những ô dữ liệu đã nhận dạng.
 6. Rà soát biểu: ô **xanh** là AI điền, ô **vàng** là cần kiểm tra hoặc AI không chắc nên để trống. Bảng "Ô do AI đề xuất" ghi dòng chứng từ gốc, vị trí trên chứng từ, độ chắc và phép quy đổi (do Python tính). Đối chiếu rồi bấm **Duyệt**; sửa giá trị và lưu cũng tính là đã duyệt. Bổ sung thủ công nội dung còn thiếu; không xem ô trống là số 0.
 
@@ -80,6 +80,7 @@ Khi bật AI, nội dung PDF scan/ảnh hóa đơn và các dòng hàng hóa đ�
 - `DELETE /api/survey/runs/{run_id}` — xóa đợt kiểm kê.
 - `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/status` — đăng nhập bằng mã truy cập.
 - `GET /api/ai/status` — AI có bật không, Free Tier, số lượt còn lại.
+- `POST /api/ai/inspect` — ảnh xem trước từng trang cho khung che thông tin (không lưu, không gửi AI). Vùng che gửi kèm `POST /api/survey/prepare` qua trường `ai_masks` dạng `{"tên tệp": {"0": [[x, y, rộng, cao], ...]}}` (tỷ lệ 0–1).
 - `GET /api/survey/runs/{run_id}/ai/job`, `POST .../ai/retry` — tiến độ và chạy lại job AI đọc chứng từ.
 - `POST /api/survey/runs/{run_id}/ai/approve` — duyệt ô AI (`{"cells": [...]}` hoặc `{"all": true}`).
 - `POST /api/survey/runs/{run_id}/audit` — kiểm tra dữ liệu bất thường.

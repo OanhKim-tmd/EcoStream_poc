@@ -505,6 +505,57 @@ def ai_demo_extract(name: str):
             "source": "demo_cache", "note": "Kết quả AI lưu sẵn cho chứng từ giả lập; không gọi API."}
 
 
+MAX_MASKS_FIELD_BYTES = 200_000
+
+
+def _parse_ai_masks(raw: str) -> dict:
+    """Browser masks {original filename: {page: [[x,y,w,h], ...]}} → keyed by sanitized filename."""
+    from ecostream.ai.invoice_extractor import validate_masks
+
+    if not raw or not raw.strip():
+        return {}
+    if len(raw) > MAX_MASKS_FIELD_BYTES:
+        raise HTTPException(status_code=413, detail="Dữ liệu vùng che quá lớn")
+    try:
+        data = json.loads(raw)
+        if not isinstance(data, dict) or len(data) > MAX_SURVEY_FILES:
+            raise ValueError("vùng che không hợp lệ")
+        result = {}
+        for name, page_masks in data.items():
+            clean = validate_masks(page_masks)
+            if clean:
+                result[_sanitize_upload_filename(str(name))] = {str(k): [list(b) for b in v] for k, v in clean.items()}
+        return result
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail=f"Vùng che không hợp lệ: {exc}") from exc
+
+
+@app.post("/api/ai/inspect")
+async def ai_inspect(file: UploadFile = File(...), principal: Principal = Depends(verify_api_key)):
+    """Preview pages for the redaction tool. Nothing is stored and nothing is sent to AI here."""
+    from ecostream.ai.invoice_extractor import preview_pages
+
+    name = _sanitize_upload_filename(file.filename or "")
+    ext = os.path.splitext(name)[1].lower()
+    if ext not in IMAGE_EXTENSIONS and ext != ".pdf":
+        raise HTTPException(status_code=422, detail=f"Chỉ xem trước ảnh hoặc PDF: {name}")
+    content = await file.read(MAX_SURVEY_FILE_BYTES + 1)
+    if len(content) > MAX_SURVEY_FILE_BYTES:
+        raise HTTPException(status_code=413, detail=f"Tệp quá 10 MB: {name}")
+    if ext == ".pdf" and not content.startswith(b"%PDF-"):
+        raise HTTPException(status_code=422, detail=f"Tệp không phải PDF hợp lệ: {name}")
+    if ext in IMAGE_EXTENSIONS and not image_signature_ok(name, content[:16]):
+        raise HTTPException(status_code=422, detail=f"Tệp ảnh không đúng định dạng {ext}: {name}")
+    if not is_ai_candidate(name, content):
+        return {"filename": name, "ai_candidate": False, "pages": [],
+                "note": "PDF có lớp chữ: đọc bằng phần mềm trên máy chủ, không gửi cho AI"}
+    try:
+        pages = preview_pages(name, content)
+    except AIUnavailable as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"filename": name, "ai_candidate": True, "pages": pages}
+
+
 def _flag(value: str) -> bool:
     return str(value or "").strip().lower() in ("1", "true", "yes", "on")
 
@@ -517,7 +568,7 @@ async def prepare_survey_from_documents(
     facility_address: str = Form(""), facility_phone: str = Form(""), facility_email: str = Form(""),
     legal_representative: str = Form(""), legal_rep_title: str = Form(""), industry_sector: str = Form(""),
     operating_status: str = Form(""), start_year: str = Form(""), facility_representative: str = Form(""),
-    use_ai: str = Form("false"), ai_consent: str = Form("false"),
+    use_ai: str = Form("false"), ai_consent: str = Form("false"), ai_masks: str = Form(""),
     principal: Principal = Depends(verify_api_key),
 ):
     if not company.strip() or not location.strip():
@@ -550,6 +601,7 @@ async def prepare_survey_from_documents(
                            "provider": cfg.primary_provider})
     elif wants_ai:
         ai_options["reason"] = "AI chưa được cấu hình trên máy chủ"
+    masks_by_name = _parse_ai_masks(ai_masks) if ai_on else {}
     with tempfile.TemporaryDirectory() as temp_dir:
         paths, total_bytes, expanded_bytes = [], 0, 0
         ai_documents, image_files = [], []
@@ -581,7 +633,9 @@ async def prepare_survey_from_documents(
                         image_files.append(name)
             result = prepare_survey(paths, company.strip(), location.strip(), period, RUNS_DIR,
                                     general_info=general_info, ai_documents=ai_documents, image_files=image_files,
-                                    ai_options=dict(ai_options, documents=[n for n, _ in ai_documents]),
+                                    ai_options=dict(ai_options, documents=[n for n, _ in ai_documents],
+                                                    masks={n: m for n, m in masks_by_name.items()
+                                                           if n in {d for d, _ in ai_documents}}),
                                     org_id=principal.org_id, quota=_quota(request, principal))
             _save_tenant_meta(os.path.join(RUNS_DIR, result["run_id"]), principal.org_id, None)
             return result

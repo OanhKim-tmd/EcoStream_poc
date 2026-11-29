@@ -130,9 +130,9 @@ class AIProvider:
     def _cache_path(self, cfg: AIConfig, task: str, input_hash: str) -> str:
         return os.path.join(cfg.cache_dir, f"{CACHE_VERSION}_{task}_{input_hash}.json")
 
-    def _read_cache(self, cfg: AIConfig, task: str, input_hash: str) -> Optional[dict]:
+    def _read_cache(self, cfg: AIConfig, task: str, input_hash: str, demo_key: Optional[str] = None) -> Optional[dict]:
         if cfg.demo_cache:
-            demo = DEMO_CACHE_DIR / f"{task}_{input_hash}.json"
+            demo = DEMO_CACHE_DIR / f"{task}_{demo_key or input_hash}.json"
             if demo.is_file():
                 try:
                     return {"payload": json.loads(demo.read_text(encoding="utf-8")), "source": "demo_cache",
@@ -254,7 +254,7 @@ class AIProvider:
     def generate_json(self, *, task: str, system: str, prompt: str, schema: dict, response_model: Type[T],
                       tier: str = "fast", attachments: Optional[list[Attachment]] = None,
                       cache_key: Optional[str] = None, quota: Optional[QuotaContext] = None,
-                      use_cache: bool = True) -> tuple[T, CallMeta]:
+                      use_cache: bool = True, demo_key: Optional[str] = None) -> tuple[T, CallMeta]:
         cfg = get_config()
         attachments = attachments or []
         if cache_key is None:
@@ -266,7 +266,7 @@ class AIProvider:
         if not cfg.enabled:
             raise AIUnavailable("AI đang tắt (AI_ENABLED=false)")
         if use_cache:
-            cached = self._read_cache(cfg, task, cache_key)
+            cached = self._read_cache(cfg, task, cache_key, demo_key)
             if cached is not None:
                 try:
                     obj = response_model.model_validate(cached["payload"])

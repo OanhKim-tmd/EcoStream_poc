@@ -77,10 +77,10 @@ def _survey_item(line, month: int) -> SurveyItem:
 
 def run_ai_extraction(job, *, run_id: str, base_runs_dir: Optional[str], data: SurveyData,
                       documents: list[tuple[str, bytes]], year: int, facility: str, company: str,
-                      general_info: SurveyGeneralInfo, quota: QuotaContext) -> None:
+                      general_info: SurveyGeneralInfo, quota: QuotaContext, masks: Optional[dict] = None) -> None:
     """Job body: read each scan/image, normalise, merge into the survey, record review cells."""
     from ecostream.ai.fuel_normalizer import NormalizedLine, clean_text, normalize_lines
-    from ecostream.ai.invoice_extractor import extract_invoice
+    from ecostream.ai.invoice_extractor import count_masks, extract_invoice, validate_masks
     from ecostream.orchestrator.survey_pipeline import SURVEY_FILE, _meta, _workspace
     from ecostream.reporting.survey_template_exporter import export_survey
 
@@ -89,17 +89,19 @@ def run_ai_extraction(job, *, run_id: str, base_runs_dir: Optional[str], data: S
     doc_status: dict[str, str] = {}
     for position, (name, payload) in enumerate(documents, 1):
         job.message = f"AI đang đọc chứng từ {position}/{len(documents)}: {name}"
+        doc_masks = validate_masks((masks or {}).get(name))
+        masked = count_masks(doc_masks)
         try:
-            extraction, doc_warnings, month, meta = extract_invoice(name, payload, year, quota)
+            extraction, doc_warnings, month, meta = extract_invoice(name, payload, year, quota, doc_masks)
         except AIUnavailable as exc:
             warnings.append(f"{name}: AI không đọc được ({exc}); cần nhập tay")
             doc_status[name] = "AI không đọc được — cần nhập tay"
-            extraction_log.append({"filename": name, "error": str(exc)[:300], "at": _now()})
+            extraction_log.append({"filename": name, "error": str(exc)[:300], "masked_regions": masked, "at": _now()})
             job.done = position
             continue
         warnings.extend(f"{name}: {w}; các dòng của chứng từ này cần rà soát" for w in doc_warnings)
         extraction_log.append({"filename": name, "result": extraction.model_dump(), "meta": meta.as_dict(),
-                               "month": month, "at": _now()})
+                               "month": month, "masked_regions": masked, "at": _now()})
         for item in extraction.items:
             lines.append(NormalizedLine(
                 index=len(lines), raw_description=clean_text(item.raw_description), raw_quantity=item.quantity,
@@ -107,7 +109,8 @@ def run_ai_extraction(job, *, run_id: str, base_runs_dir: Optional[str], data: S
                 source_location=clean_text(item.source_location, 120), month=month,
                 extraction_confidence=item.confidence,
             ))
-        doc_status[name] = f"AI đã đọc {len(extraction.items)} dòng — cần duyệt"
+        privacy = f", đã che {masked} vùng trước khi gửi" if masked else ", không che vùng nào"
+        doc_status[name] = f"AI đã đọc {len(extraction.items)} dòng{privacy} — cần duyệt"
         job.done = position
 
     job.message = "Đang chuẩn hóa nhiên liệu và đơn vị"
@@ -335,7 +338,7 @@ def retry_ai(run_id: str, base_runs_dir: Optional[str], org_id: str, quota: Quot
     from functools import partial
     body = partial(run_ai_extraction, run_id=run_id, base_runs_dir=base_runs_dir, data=data, documents=ai_documents,
                    year=int(metadata["year"]), facility=metadata["facility"], company=metadata["company"],
-                   general_info=info, quota=quota)
+                   general_info=info, quota=quota, masks=ai_meta.get("masks") or {})
     job = job_manager.submit(run_id, org_id, len(ai_documents), body, status_path=job_status_path(workspace))
     return job.public()
 

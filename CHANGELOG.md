@@ -15,6 +15,7 @@ Lịch sử thay đổi tính năng của EcoStream. Các mục cũ phản ánh 
 ### AI (tùy chọn, AI đề xuất — người dùng duyệt — Python tính)
 - Module mới `ecostream/ai/`: `provider.py` (Gemini chính, Groq dự phòng, cache SHA-256, demo cache, hàng đợi giãn cách, hạn mức theo doanh nghiệp/IP, ngắt mạch), `schemas.py`, `prompts/`.
 - Tính năng 1: đọc PDF scan và ảnh hóa đơn (`.png`, `.jpg`, `.heic`) bằng job nền; ô AI điền tô xanh, ô cần kiểm tra tô vàng; bảng duyệt ô AI; không tính được khi còn ô chưa duyệt.
+- Che thông tin trước khi gửi AI: khung xem trước để tô đen tên, mã số thuế, địa chỉ…; máy chủ xóa vùng che trước khi gửi, PDF scan được dựng thành ảnh từng trang (`pypdfium2`), endpoint `POST /api/ai/inspect`, trường `ai_masks`.
 - Tính năng 2: chuẩn hóa nhiên liệu theo `factor_id` trong `factors/database.py`; Python nhận dạng trước, AI chỉ chọn trong danh sách hoặc `unknown`, Python làm mọi phép quy đổi.
 - Tính năng 3: mục "Nhận xét & Khuyến nghị (AI soạn, cần rà soát)" trong báo cáo Word; Python loại câu chứa con số không có trong bảng tổng hợp.
 - Tính năng 4: kiểm tra dữ liệu bất thường bằng luật Python (luôn chạy) + AI viết lại cảnh báo.

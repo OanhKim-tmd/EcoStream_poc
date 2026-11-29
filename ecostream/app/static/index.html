@@ -120,6 +120,20 @@
         .ai-switch { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; font-weight: 600; }
         .login-overlay { position: fixed; inset: 0; background: rgba(15, 40, 25, .55); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
         .login-overlay.hidden { display: none; }
+        .redact-overlay { position: fixed; inset: 0; background: rgba(10, 25, 18, .72); z-index: 60; display: flex; align-items: center; justify-content: center; padding: 12px; }
+        .redact-overlay.hidden { display: none; }
+        .redact-card { background: #fff; border-radius: 1rem; width: 100%; max-width: 1100px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; overflow: hidden; }
+        .redact-head, .redact-foot { padding: .85rem 1rem; border-bottom: 1px solid #e2f0db; font-size: .8rem; color: #173126; }
+        .redact-foot { border-bottom: 0; border-top: 1px solid #e2f0db; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+        .redact-stage { flex: 1 1 auto; height: min(68vh, 900px); overflow: auto; background: #3b4a42; display: flex; align-items: flex-start; justify-content: center; padding: 12px; min-height: 240px; }
+        .redact-stage canvas { background: #fff; cursor: crosshair; touch-action: none; max-width: 100%; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+        .redact-tools { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .5rem; }
+        .redact-btn { padding: .4rem .8rem; border-radius: .5rem; font-size: .75rem; font-weight: 600; border: 1px solid #cce5c0; background: #fff; color: #235f3a; cursor: pointer; }
+        .redact-btn:hover { background: #edf5e9; }
+        .redact-btn:disabled { opacity: .45; cursor: not-allowed; }
+        .redact-btn.primary { background: #2f7a4a; color: #fff; border-color: #235f3a; }
+        .redact-btn.primary:hover { background: #235f3a; }
+        .redact-hint { background: #fffbeb; border: 1px solid #fde68a; color: #78350f; border-radius: .5rem; padding: .45rem .6rem; margin-top: .5rem; font-size: .72rem; }
         .login-card { background: #fff; border-radius: 1.25rem; padding: 1.75rem; width: 100%; max-width: 380px; box-shadow: 0 24px 70px rgba(0,0,0,.25); }
         .login-card input { width: 100%; border: 1px solid #cce5c0; border-radius: .6rem; padding: .6rem .75rem; font-size: .875rem; margin-top: .75rem; }
     </style>
@@ -881,6 +895,34 @@
     </form>
 </div>
 
+<!-- Privacy: mask sensitive areas before scans/photos are sent to the AI provider -->
+<div id="redactOverlay" class="redact-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="redactTitle">
+    <div class="redact-card">
+        <div class="redact-head">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem;align-items:center">
+                <strong id="redactTitle" style="font-size:.95rem">Che thông tin trước khi gửi cho AI</strong>
+                <span id="redactPos" style="font-family:monospace"></span>
+            </div>
+            <div class="redact-hint">Kéo chuột (hoặc kéo tay) để tô đen <b>tên, mã số thuế, địa chỉ, số điện thoại, số tài khoản</b>. Giữ lại <b>ngày/kỳ hóa đơn</b> và <b>bảng hàng hóa (tên hàng, đơn vị, số lượng)</b> để AI đọc được. Ảnh bạn thấy ở đây chính là ảnh sẽ gửi đi, vùng đen được xóa trên máy chủ EcoStream trước khi gửi.</div>
+            <div class="redact-tools">
+                <button type="button" class="redact-btn" id="redactPrev" onclick="redactGo(-1)">← Trang trước</button>
+                <button type="button" class="redact-btn" id="redactNext" onclick="redactGo(1)">Trang sau →</button>
+                <button type="button" class="redact-btn" id="redactUndo" onclick="redactUndo()">Hoàn tác vùng vừa che</button>
+                <button type="button" class="redact-btn" id="redactClear" onclick="redactClearPage()">Bỏ hết vùng che trang này</button>
+                <span id="redactFileName" style="font-size:.72rem;color:#698574;word-break:break-all"></span>
+            </div>
+        </div>
+        <div class="redact-stage" id="redactStage"><canvas id="redactCanvas"></canvas></div>
+        <div class="redact-foot">
+            <span id="redactSummary"></span>
+            <span style="display:flex;gap:.5rem">
+                <button type="button" class="redact-btn" onclick="redactFinish(false)">Hủy</button>
+                <button type="button" class="redact-btn primary" id="redactSend" onclick="redactFinish(true)">Gửi cho AI</button>
+            </span>
+        </div>
+    </div>
+</div>
+
     <!-- Direct & Clean Logic Script -->
     <script>
         let selectedFiles = [];
@@ -1179,6 +1221,17 @@
             const images = selectedFiles.filter(f => /\.(png|jpe?g|heic)$/i.test(f.name));
             if (images.length && !useAi && !confirm(`${images.length} ảnh chụp chỉ đọc được khi bật AI. Tiếp tục và nhập tay số liệu của các ảnh này?`)) return;
             activeRequest = true;
+            let masks = {};
+            if (useAi) {
+                try {
+                    const result = await prepareRedaction(selectedFiles);
+                    if (result === null) { activeRequest = false; showStep(2); return; }  // user cancelled
+                    masks = result;
+                } catch (err) {
+                    alert('Không chuẩn bị được bước che thông tin: ' + err.message);
+                    activeRequest = false; showStep(2); return;
+                }
+            }
             const formData = new FormData(facilityForm);
             const locationVal = String(formData.get('location') || '').trim();
             const companyVal = String(formData.get('company') || '').trim();
@@ -1186,6 +1239,7 @@
             formData.set('company', companyVal || locationVal);
             formData.set('use_ai', useAi ? 'true' : 'false');
             formData.set('ai_consent', useAi && byId('aiConsent').checked ? 'true' : 'false');
+            formData.set('ai_masks', JSON.stringify(masks));
             selectedFiles.forEach(f => formData.append('files', f));
             showLoading('Đang đọc dữ liệu & tạo biểu khảo sát...', useAi ? 'Chứng từ có chữ được đọc ngay; PDF scan và ảnh sẽ được AI đọc ở bước tiếp theo.' : 'Thông tin cơ sở (CV 1790/VNL-P16) và số liệu chứng từ sẽ được ghi vào Excel.');
             try {
@@ -2054,7 +2108,10 @@
             byId('btnAiRetry').classList.add('hidden');
             byId('btnSurveyCalculate').disabled = true;
             byId('btnSaveSurveyExcel').disabled = true;
+            let busy = false;
             const tick = async () => {
+                if (busy) return;  // a slow request must not overlap the next interval
+                busy = true;
                 try {
                     const job = await readApiResponse(await fetch(surveyPath(runId, 'ai/job')));
                     if (runId !== latestRunId) { stopAiJobPolling(); return; }
@@ -2062,7 +2119,7 @@
                     byId('aiJobText').textContent = job.message || 'AI đang đọc chứng từ…';
                     byId('aiJobBar').style.width = `${Math.max(5, Math.round((job.done || 0) / total * 100))}%`;
                     if (job.status === 'done' || job.status === 'failed' || job.status === 'none') {
-                        stopAiJobPolling();
+                        clearInterval(aiJobTimer);  // keep aiJobTimer set (buttons disabled) until the editor is reloaded
                         byId('aiJobBar').style.width = '100%';
                         byId('btnAiRetry').classList.toggle('hidden', job.status !== 'failed');
                         if (job.status === 'failed') byId('aiJobText').textContent = (job.message || 'AI gặp lỗi') + (job.error ? ` (${job.error})` : '');
@@ -2070,11 +2127,12 @@
                         showWarnings('reviewWarnings', status.warnings);
                         refreshEvidenceList(status.files);
                         await loadSurveyWorkbookEditor(runId);
+                        stopAiJobPolling();
                         loadAiStatus();
                     }
                 } catch (err) {
                     byId('aiJobText').textContent = 'Không lấy được tiến độ AI: ' + err.message;
-                }
+                } finally { busy = false; }
             };
             aiJobTimer = setInterval(tick, 2000);
             tick();
@@ -2281,6 +2339,138 @@
                 alert('Đã xóa đợt kiểm kê khỏi máy chủ.');
                 resetToInput();
             } catch (err) { alert('Không xóa được: ' + err.message); }
+        }
+
+        // ── Redaction tool (privacy before AI) ──────────────────────────────
+        // docs: [{name, pages:[{img, width, height}]}]; masks per doc: {pageIndex: [[x,y,w,h], ...]} in 0..1
+        const redact = { docs: [], doc: 0, page: 0, masks: {}, resolve: null, drag: null };
+
+        async function prepareRedaction(files) {
+            const candidates = files.filter(f => /\.(png|jpe?g|heic|pdf)$/i.test(f.name));
+            if (!candidates.length) return {};
+            showLoading('Đang chuẩn bị ảnh xem trước...', 'Bước tiếp theo: che thông tin nhạy cảm trước khi gửi cho AI.');
+            const docs = [];
+            for (const file of candidates) {
+                const fd = new FormData();
+                fd.append('file', file);
+                const info = await readApiResponse(await fetch('/api/ai/inspect', { method: 'POST', body: fd }));
+                if (!info.ai_candidate || !info.pages.length) continue;  // text PDF: never sent to AI
+                const pages = await Promise.all(info.pages.map(p => new Promise((ok, fail) => {
+                    const img = new Image();
+                    img.onload = () => ok({ img, width: p.width, height: p.height });
+                    img.onerror = () => fail(new Error('không hiển thị được ảnh xem trước'));
+                    img.src = p.data_url;
+                })));
+                docs.push({ name: file.name, pages });
+            }
+            if (!docs.length) return {};
+            return openRedactor(docs);
+        }
+
+        function openRedactor(docs) {
+            redact.docs = docs; redact.doc = 0; redact.page = 0; redact.drag = null;
+            redact.masks = Object.fromEntries(docs.map(d => [d.name, {}]));
+            byId('sectionLoading').classList.add('hidden');
+            byId('sectionInput').classList.remove('hidden');
+            byId('redactOverlay').classList.remove('hidden');
+            drawRedactor();
+            return new Promise(resolve => { redact.resolve = resolve; });
+        }
+
+        function currentPageBoxes() {
+            const doc = redact.docs[redact.doc];
+            const pm = redact.masks[doc.name];
+            return (pm[redact.page] = pm[redact.page] || []);
+        }
+
+        function totalMasks() {
+            return Object.values(redact.masks).reduce((n, pm) => n + Object.values(pm).reduce((m, b) => m + b.length, 0), 0);
+        }
+
+        function flatPages() {
+            const out = [];
+            redact.docs.forEach((d, di) => d.pages.forEach((_, pi) => out.push([di, pi])));
+            return out;
+        }
+
+        function drawRedactor(preview) {
+            const doc = redact.docs[redact.doc];
+            const page = doc.pages[redact.page];
+            const canvas = byId('redactCanvas');
+            const stage = byId('redactStage');
+            const maxW = Math.max(280, stage.clientWidth - 24);
+            const maxH = Math.max(280, stage.clientHeight - 24);
+            const scale = Math.min(1, maxW / page.width, maxH / page.height);
+            canvas.width = Math.round(page.width * scale);
+            canvas.height = Math.round(page.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(page.img, 0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#000';
+            const boxes = currentPageBoxes().concat(preview ? [preview] : []);
+            boxes.forEach(([x, y, w, h]) => ctx.fillRect(x * canvas.width, y * canvas.height, w * canvas.width, h * canvas.height));
+            if (preview) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.strokeRect(preview[0] * canvas.width, preview[1] * canvas.height, preview[2] * canvas.width, preview[3] * canvas.height); }
+            const pages = flatPages();
+            const idx = pages.findIndex(([d, p]) => d === redact.doc && p === redact.page);
+            byId('redactPos').textContent = `Tệp ${redact.doc + 1}/${redact.docs.length} · trang ${redact.page + 1}/${doc.pages.length}`;
+            byId('redactFileName').textContent = doc.name;
+            byId('redactPrev').disabled = idx <= 0;
+            byId('redactNext').disabled = idx >= pages.length - 1;
+            byId('redactUndo').disabled = currentPageBoxes().length === 0;
+            byId('redactClear').disabled = currentPageBoxes().length === 0;
+            const n = totalMasks();
+            byId('redactSummary').textContent = n ? `Đã che ${n} vùng trên ${pages.length} trang.` : `Chưa che vùng nào (${pages.length} trang sẽ được gửi nguyên vẹn).`;
+            byId('redactSend').textContent = n ? `Gửi cho AI (đã che ${n} vùng)` : 'Gửi cho AI (không che)';
+        }
+
+        function redactPoint(ev) {
+            const r = byId('redactCanvas').getBoundingClientRect();
+            return [Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))];
+        }
+
+        function redactBox(a, b) {
+            return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])].map(v => Math.round(v * 100000) / 100000);
+        }
+
+        (function bindRedactCanvas() {
+            const canvas = byId('redactCanvas');
+            canvas.addEventListener('pointerdown', ev => { ev.preventDefault(); canvas.setPointerCapture(ev.pointerId); redact.drag = redactPoint(ev); });
+            canvas.addEventListener('pointermove', ev => { if (redact.drag) drawRedactor(redactBox(redact.drag, redactPoint(ev))); });
+            const end = ev => {
+                if (!redact.drag) return;
+                const box = redactBox(redact.drag, redactPoint(ev));
+                redact.drag = null;
+                if (box[2] > 0.005 && box[3] > 0.005 && currentPageBoxes().length < 40) currentPageBoxes().push(box);
+                drawRedactor();
+            };
+            canvas.addEventListener('pointerup', end);
+            canvas.addEventListener('pointercancel', () => { redact.drag = null; drawRedactor(); });
+            window.addEventListener('resize', () => { if (!byId('redactOverlay').classList.contains('hidden')) drawRedactor(); });
+        })();
+
+        function redactGo(step) {
+            const pages = flatPages();
+            const idx = pages.findIndex(([d, p]) => d === redact.doc && p === redact.page) + step;
+            if (idx < 0 || idx >= pages.length) return;
+            [redact.doc, redact.page] = pages[idx];
+            drawRedactor();
+        }
+
+        function redactUndo() { currentPageBoxes().pop(); drawRedactor(); }
+        function redactClearPage() { currentPageBoxes().length = 0; drawRedactor(); }
+
+        function redactFinish(send) {
+            if (send && totalMasks() === 0 && !confirm('Bạn chưa che vùng nào. Gửi nguyên ảnh (có thể gồm tên, mã số thuế, địa chỉ) cho nhà cung cấp AI?')) return;
+            byId('redactOverlay').classList.add('hidden');
+            const resolve = redact.resolve;
+            redact.resolve = null;
+            if (!resolve) return;
+            if (!send) { resolve(null); return; }
+            const out = {};
+            Object.entries(redact.masks).forEach(([name, pm]) => {
+                const pages = Object.fromEntries(Object.entries(pm).filter(([, boxes]) => boxes.length));
+                if (Object.keys(pages).length) out[name] = pages;
+            });
+            resolve(out);
         }
 
         function toggleDetailsTable() {

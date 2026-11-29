@@ -49,7 +49,7 @@ Nguyên tắc: **AI đề xuất, người dùng duyệt, Python tính.** Mã n�
 
 | # | Tính năng | Cách hoạt động |
 | --- | --- | --- |
-| 1 | Đọc PDF scan & ảnh hóa đơn | Job chạy nền, đọc từng tệp (cách nhau `AI_MIN_INTERVAL_SECONDS`). Ô AI điền tô **xanh**; ô độ chắc thấp để trống, tô **vàng**. |
+| 1 | Đọc PDF scan & ảnh hóa đơn | Trước khi gửi, người dùng **tô đen thông tin nhạy cảm** (tên, mã số thuế, địa chỉ, SĐT) trên ảnh xem trước; máy chủ EcoStream xóa các vùng đó rồi mới gửi ảnh cho AI (PDF scan được chuyển thành ảnh từng trang). Job chạy nền, đọc từng tệp (cách nhau `AI_MIN_INTERVAL_SECONDS`). Ô AI điền tô **xanh**; ô độ chắc thấp để trống, tô **vàng**. |
 | 2 | Chuẩn hóa nhiên liệu & đơn vị | Python nhận dạng trước; chỉ dòng chưa rõ mới hỏi AI. AI chỉ được chọn `factor_id` có trong `ecostream/factors/database.py` hoặc `unknown`, và chỉ trích quy cách in trên chứng từ (vd. "bình 12kg"); **Python làm phép nhân**. |
 | 3 | Nhận xét & khuyến nghị cho báo cáo Word | AI chỉ nhận số liệu Python đã tính (không có tên, địa chỉ doanh nghiệp). Python soát mọi con số trong văn bản; câu có số lạ bị loại. Mục 5 của báo cáo Word gắn nhãn "AI soạn, cần rà soát". |
 | 4 | Kiểm tra dữ liệu bất thường | Luật Python (thiếu tháng, giá trị 0 bất thường, tăng/giảm đột biến so với trung vị, lệch ~1000 lần, lệch đơn vị, dòng chưa nhận dạng) **luôn chạy**, kể cả khi tắt AI. AI chỉ viết lại câu cảnh báo, không được thêm/bớt cảnh báo. |
@@ -58,10 +58,13 @@ Ràng buộc trong luồng:
 
 - Còn ô AI chưa duyệt thì không tính được. Sửa giá trị một ô AI rồi lưu cũng tính là đã duyệt ô đó.
 - Có cảnh báo mức cao thì giao diện yêu cầu tích "Tôi đã kiểm tra" trước khi tính.
+- Vùng che lưu trong `survey_metadata.json` (để chạy lại job dùng đúng vùng che) và số vùng che ghi trong nhật ký AI. Bản gốc vẫn lưu mã hóa trên máy chủ EcoStream; nhà cung cấp AI chỉ nhận bản đã che. PDF có chữ không bao giờ được gửi cho AI.
 - Kết quả AI được lưu kèm nhà cung cấp, model, hash đầu vào và thời điểm (`runs/<run_id>/intermediate/ai_extraction.json`, `ai_review.json` ghi người duyệt).
 - Tắt AI (`AI_ENABLED=false`), thiếu khóa API, hết lượt hoặc nhà cung cấp lỗi: ứng dụng chạy đầy đủ luồng không AI.
 - Chống chạm giới hạn Free Tier: cache theo SHA-256 của tệp, hàng đợi tuần tự, hạn mức theo doanh nghiệp/ngày và theo IP/giờ, tạm ngắt nhà cung cấp sau 3 lỗi liên tiếp.
 - `AI_DEMO_CACHE=true`: tệp trùng với ảnh mẫu trong `data/ai_demo_samples/` được trả kết quả lưu sẵn (`data/ai_demo_cache/`), không cần mạng hay khóa API. Tạo lại bằng `python scripts/generate_ai_demo_samples.py`. Endpoint công khai `/api/ai/demo/samples` và `/api/ai/demo/extract/{tên}` dùng cho khung "Dùng thử" mà không gọi API.
+
+**Bật AI:** người dùng web không cần làm gì ngoài tích ô đồng ý; quản trị viên bật AI một lần trên máy chủ. Trên Render/Railway, đặt `AI_ENABLED=true` và `GEMINI_API_KEY` trong mục Environment của dashboard. Chạy trên máy: sao chép `.env.example` thành `.env` (đã nằm trong `.gitignore`), điền giá trị, rồi chỉ cần `python -m ecostream.app`: server tự đọc `.env` và không ghi đè biến môi trường đã đặt sẵn. `AI_DEFAULT_ON=true` (mặc định) làm ô "Dùng AI" được tích sẵn; người dùng vẫn bỏ tích được và vẫn phải tự tích đồng ý gửi chứng từ.
 
 Tên model đặt qua biến môi trường (`AI_VISION_MODEL`, `AI_FAST_MODEL`, `AI_REPORT_MODEL`…), xem `.env.example`. Kiểm tra tên model và hạn mức Free Tier còn hiệu lực trước khi deploy.
 

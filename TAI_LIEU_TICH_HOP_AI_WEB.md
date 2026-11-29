@@ -84,7 +84,8 @@ Trên web, bất kỳ ai có link đều có thể gửi request, nên cần th�
 **Vấn đề:** Web hiện chỉ trích được PDF text/Excel. Ảnh bị từ chối, PDF scan chỉ sinh cảnh báo nhập thủ công. Đây là rào cản lớn nhất với SME Việt Nam.
 
 **Đầu vào:**
-- PDF scan (PDF không có lớp chữ): gửi thẳng PDF cho Gemini; quá `AI_MAX_PDF_PAGES` trang thì từ chối và yêu cầu tách tệp.
+- PDF scan (PDF không có lớp chữ): dựng thành ảnh từng trang (`pypdfium2`); quá `AI_MAX_PDF_PAGES` trang thì từ chối và yêu cầu tách tệp.
+- **Che thông tin trước khi gửi:** người dùng tô đen tên, mã số thuế, địa chỉ… trên ảnh xem trước (`POST /api/ai/inspect`); máy chủ xóa các vùng đó rồi mới gửi. Nhà cung cấp AI không bao giờ nhận bản gốc.
 - Ảnh `.png`, `.jpg`, `.heic`: server chuyển HEIC sang JPEG (`pi-heif`), xoay theo EXIF, thu nhỏ cạnh dài tối đa 2000 px để tiết kiệm token.
 - Giới hạn: tối đa 10 MB/tệp, 10 trang/tệp PDF scan (cấu hình được).
 

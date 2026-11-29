@@ -43,7 +43,8 @@ NARRATIVE = {
 
 def fake_backend(calls):
     def _call(self, provider, model, system, prompt, schema, attachments, cfg):
-        calls.append({"provider": provider, "model": model, "attachments": len(attachments)})
+        calls.append({"provider": provider, "model": model, "attachments": len(attachments),
+                      "data": [a.data for a in attachments], "prompt": prompt})
         props = schema.get("properties", {})
         if "document_type" in props:
             return json.dumps(INVOICE)
@@ -381,6 +382,61 @@ class WebFlowTests(AIBase):
         public = self.client.post(f"/api/ai/demo/extract/{sample.name}")
         self.assertEqual(public.status_code, 200)
         self.assertEqual(public.json()["month"], 3)
+
+    def test_masks_are_applied_before_image_reaches_ai(self):
+        masks = {"hoa_don_xang_dau.png": {"0": [[0.0, 0.0, 0.5, 0.5]]}}
+        files = [("files", ("hoa_don_xang_dau.png", _png_bytes(), "image/png"))]
+        res = self.client.post("/api/survey/prepare", files=files,
+                               data={**FORM, "use_ai": "true", "ai_consent": "true", "ai_masks": json.dumps(masks)})
+        self.assertEqual(res.status_code, 200, res.text)
+        run_id = res.json()["run_id"]
+        self._wait_job(run_id)
+        sent = [c for c in self.calls if c["attachments"]][0]["data"][0]
+        image = Image.open(io.BytesIO(sent)).convert("L")
+        self.assertLess(image.getpixel((5, 5)), 20)        # inside the masked box: black
+        self.assertGreater(image.getpixel((60, 36)), 235)  # outside: untouched white
+        meta = self.client.get(f"/api/survey/runs/{run_id}").json()
+        self.assertEqual(meta["ai"]["masks"]["hoa_don_xang_dau.png"], {"0": [[0.0, 0.0, 0.5, 0.5]]})
+        self.assertIn("đã che 1 vùng", meta["files"][0]["status"])
+        log = json.loads(Path(self.runs, run_id, "intermediate", "ai_extraction.json").read_text(encoding="utf-8"))
+        self.assertEqual(log[0]["masked_regions"], 1)
+
+    def test_invalid_masks_rejected(self):
+        files = [("files", ("hoa_don_xang_dau.png", _png_bytes(), "image/png"))]
+        for bad in ('{"hoa_don_xang_dau.png": {"0": [[0.5, 0.5, 2, 0.1]]}}', '{"a.png": {"0": [[1, 2]]}}', "not json"):
+            res = self.client.post("/api/survey/prepare", files=files,
+                                   data={**FORM, "use_ai": "true", "ai_consent": "true", "ai_masks": bad})
+            self.assertEqual(res.status_code, 422, bad)
+
+    def test_inspect_preview_and_scanned_pdf_pages(self):
+        from reportlab.pdfgen import canvas
+        from ecostream.ai.invoice_extractor import prepare_attachments
+        buf = io.BytesIO()
+        pdf = canvas.Canvas(buf)
+        for _ in range(2):
+            pdf.rect(50, 50, 200, 100, fill=1)  # graphics only = scan-like, no text layer
+            pdf.showPage()
+        pdf.save()
+        scan = buf.getvalue()
+        res = self.client.post("/api/ai/inspect", files={"file": ("scan.pdf", scan, "application/pdf")})
+        self.assertEqual(res.status_code, 200, res.text)
+        body = res.json()
+        self.assertTrue(body["ai_candidate"])
+        self.assertEqual(len(body["pages"]), 2)
+        self.assertTrue(body["pages"][0]["data_url"].startswith("data:image/jpeg;base64,"))
+        attachments = prepare_attachments("scan.pdf", scan, {1: [(0.0, 0.0, 1.0, 1.0)]})
+        self.assertEqual([a.mime_type for a in attachments], ["image/jpeg", "image/jpeg"])
+        page2 = Image.open(io.BytesIO(attachments[1].data)).convert("L")
+        self.assertLess(page2.getextrema()[1], 30)  # fully masked page sends no content
+
+        text_pdf = io.BytesIO()
+        pdf = canvas.Canvas(text_pdf)
+        pdf.drawString(72, 720, "Hoa don dien tu co lop chu: Dau DO 1240 lit thang 03/2026")
+        pdf.save()
+        res = self.client.post("/api/ai/inspect", files={"file": ("text.pdf", text_pdf.getvalue(), "application/pdf")})
+        self.assertFalse(res.json()["ai_candidate"])
+        self.assertEqual(res.json()["pages"], [])
+        self.assertEqual(self.calls, [])  # inspect never calls the AI provider
 
     def test_delete_run(self):
         run_id = self._prepare().json()["run_id"]

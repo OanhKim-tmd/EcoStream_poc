@@ -137,7 +137,8 @@ def prepare_survey(
 
         body = partial(run_ai_extraction, run_id=run_id, base_runs_dir=base_runs_dir, data=data,
                        documents=list(ai_documents), year=year, facility=facility, company=company,
-                       general_info=info_obj, quota=quota or QuotaContext(org_id=org_id))
+                       general_info=info_obj, quota=quota or QuotaContext(org_id=org_id),
+                       masks=ai_meta.get("masks") or {})
         ai_job = job_manager.submit(run_id, org_id, len(ai_documents), body, status_path=job_status_path(workspace))
     return {"run_id": run_id, "stage": "REVIEW_SURVEY", "files": manifest, "warnings": warnings,
             "general_info": info_dict, "ai": ai_meta, "ai_job_id": ai_job.job_id if ai_job else None,
