@@ -556,6 +556,29 @@ async def ai_inspect(file: UploadFile = File(...), principal: Principal = Depend
     return {"filename": name, "ai_candidate": True, "pages": pages}
 
 
+@app.post("/api/ai/scoping-wizard")
+def ai_scoping_wizard(
+    request: Request,
+    payload: dict,
+    principal: Principal = Depends(verify_api_key),
+):
+    """Guided AI Scoping Wizard (Bước 0): phân loại nguồn phát thải & sinh checklist phòng ban."""
+    from pydantic import ValidationError
+    from ecostream.ai.schemas import ScopingAnswers
+    from ecostream.ai.scoping_wizard import run_scoping_wizard
+
+    try:
+        answers = ScopingAnswers.model_validate(payload)
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors()) from exc
+    result, meta = run_scoping_wizard(answers, quota=_quota(request, principal))
+    return {
+        "result": result.model_dump(mode="json"),
+        "meta": meta.as_dict() if meta else None,
+        "mode": "ai" if meta else "rule_fallback",
+    }
+
+
 def _flag(value: str) -> bool:
     return str(value or "").strip().lower() in ("1", "true", "yes", "on")
 

@@ -517,6 +517,17 @@
         html[data-theme="dark"] #facilitySummaryStrip, html[data-theme="dark"] #facilitySummaryStrip * { color: #e6f2ea !important; }
         .login-card { background: #fff; border-radius: 1.25rem; padding: 1.75rem; width: 100%; max-width: 380px; box-shadow: 0 24px 70px rgba(0,0,0,.25); }
         .login-card input { width: 100%; border: 1px solid #cce5c0; border-radius: .6rem; padding: .6rem .75rem; font-size: .875rem; margin-top: .75rem; }
+        /* Fixed left sidebar on desktop */
+        @media (min-width: 1024px) {
+            .app-shell { height: calc(100vh - 2.5rem); }
+            .app-sidebar { height: 100%; overflow-y: auto; }
+            .app-main { height: 100%; overflow-y: auto; min-height: 0; }
+        }
+        .gap-pill { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .55rem; border-radius: 999px; font-size: .7rem; font-weight: 700; }
+        .gap-pill.ok { background: #dff0d9; color: #174329; }
+        .gap-pill.miss { background: #fef3c7; color: #92400e; }
+        html[data-theme="dark"] .gap-pill.ok { background: #234d34; color: #b9e5a2; }
+        html[data-theme="dark"] .gap-pill.miss { background: #4a3712; color: #fde7b0; }
     </style>
     <script>
         (function () {
@@ -532,9 +543,9 @@
     <div
         class="app-shell max-w-[1480px] mx-auto min-h-screen lg:min-h-[calc(100vh-2.5rem)] flex flex-col lg:flex-row bg-[#fbfdfb] lg:rounded-[28px] overflow-hidden shadow-[0_24px_70px_rgba(27,69,44,.12)]">
 
-    <!-- ── Sidebar: light botanical palette + 4 workflow steps ── -->
-    <aside class="bg-[#e7f2e8] text-[#173f2f] border-b lg:border-b-0 lg:border-r border-[#d4e7d6] lg:w-64 shrink-0 flex flex-col">
-        <div class="flex items-center gap-2.5 px-5 h-16 lg:h-20">
+    <!-- ── Sidebar: fixed left navigation + 5 workflow steps ── -->
+    <aside class="app-sidebar bg-[#e7f2e8] text-[#173f2f] border-b lg:border-b-0 lg:border-r border-[#d4e7d6] lg:w-64 shrink-0 flex flex-col">
+        <div class="flex items-center gap-2.5 px-5 h-16 lg:h-20 shrink-0">
             <img src="/static/logo.png" alt="EcoStream" class="h-9 w-auto shrink-0">
             <div class="leading-tight">
                 <img src="/static/wordmark.png" alt="EcoStream" class="h-6 w-auto mb-0.5">
@@ -550,19 +561,28 @@
                 </button>
                 <button type="button" id="stepBadge2" onclick="goToStepIfAllowed(2)" disabled class="step-nav">
                     <span class="step-num">2</span>
-                    <span class="truncate" data-i18n="step2_nav">Nạp chứng từ</span>
+                    <span class="truncate" data-i18n="step2_nav">Tư vấn AI (Scoping)</span>
                 </button>
                 <button type="button" id="stepBadge3" onclick="goToStepIfAllowed(3)" disabled class="step-nav">
                     <span class="step-num">3</span>
-                    <span class="truncate" data-i18n="step3_nav">Rà soát biểu Excel</span>
+                    <span class="truncate" data-i18n="step3_nav">Nạp chứng từ</span>
                 </button>
                 <button type="button" id="stepBadge4" onclick="goToStepIfAllowed(4)" disabled class="step-nav">
                     <span class="step-num">4</span>
-                    <span class="truncate" data-i18n="step4_nav">Kết quả & báo cáo</span>
+                    <span class="truncate" data-i18n="step4_nav">Rà soát biểu Excel</span>
+                </button>
+                <button type="button" id="stepBadge5" onclick="goToStepIfAllowed(5)" disabled class="step-nav">
+                    <span class="step-num">5</span>
+                    <span class="truncate" data-i18n="step5_nav">Kết quả & báo cáo</span>
                 </button>
             </nav>
 
-            <div class="hidden lg:block mt-auto p-5 space-y-3">
+            <div class="mt-auto p-3 lg:p-5 space-y-2.5">
+                <button type="button" onclick="openModal('guideModal')"
+                    class="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/85 hover:bg-white border border-[#d4e7d6] text-xs font-semibold text-[#173f2f] transition cursor-pointer">
+                    <span aria-hidden="true">📖</span>
+                    <span data-i18n="nav_guide">Hướng dẫn sử dụng</span>
+                </button>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" onclick="openModal('settingsModal')"
                         class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-white/75 hover:bg-white border border-[#d4e7d6] text-xs font-semibold text-[#173f2f] transition cursor-pointer">
@@ -575,25 +595,24 @@
                         <span data-i18n="nav_support">Hỗ trợ</span>
                     </button>
                 </div>
-                <div class="rounded-2xl bg-white/75 border border-[#d4e7d6] p-4 text-xs leading-relaxed">
+                <div class="hidden lg:block rounded-2xl bg-white/75 border border-[#d4e7d6] p-3.5 text-xs leading-relaxed">
                     <div class="flex items-center gap-2 font-semibold text-[#2f7a4a]">
                         <span class="w-2 h-2 rounded-full bg-[#4b9b60]"></span>
                         <span data-i18n="local_badge_title">EcoStream Web</span>
                     </div>
-                    <p class="mt-1.5 text-[#527861]" data-i18n="local_badge_desc">Chứng từ được lưu mã hóa trên máy chủ EcoStream. Phép tính phát thải luôn do phần mềm thực hiện.</p>
                     <p id="sideAiStatus" class="mt-1.5 text-[#527861]">AI: đang kiểm tra…</p>
                     <button type="button" id="btnLogout" onclick="logout()" class="hidden mt-2 text-[11px] font-semibold text-[#235f3a] underline">Đăng xuất</button>
                 </div>
             </div>
         </aside>
 
-        <!-- ── Main area ── -->
-        <div class="flex-1 min-w-0 flex flex-col">
+        <!-- ── Main area (scrollable while left sidebar stays fixed) ── -->
+        <div class="app-main flex-1 min-w-0 flex flex-col">
 
         <!-- Top bar -->
-        <header class="h-16 lg:h-20 px-4 sm:px-8 flex items-center justify-between gap-4 border-b border-[#e2f0db]/80">
+        <header class="h-16 lg:h-20 px-4 sm:px-8 flex items-center justify-between gap-4 border-b border-[#e2f0db]/80 shrink-0">
             <div class="min-w-0">
-                <p id="topbarStep" class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]">Bước 1 / 4</p>
+                <p id="topbarStep" class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]">Bước 1 / 5</p>
                 <h1 id="topbarTitle" class="text-lg sm:text-xl font-bold tracking-tight text-[#091710] truncate">Thông tin cơ sở</h1>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -601,76 +620,55 @@
                 <button type="button" id="aiChip" onclick="toggleAiMode()" aria-pressed="false" title="Bật / tắt chế độ AI" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e5f2e5] border border-transparent hover:border-[#7dd3fc] text-[11px] font-semibold text-[#2f7a4a] transition cursor-pointer">
                     <span id="aiChipDot" class="w-2 h-2 rounded-full bg-[#4b9b60] transition"></span><span id="aiChipText">AI: …</span>
                 </button>
-                <button type="button" onclick="openModal('settingsModal')" title="Cài đặt / Settings" aria-label="Cài đặt" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-[#d4e7d6] text-xs hover:bg-[#edf5e9] transition cursor-pointer">⚙️</button>
-                <button type="button" onclick="openModal('supportModal')" title="Hỗ trợ / Support" aria-label="Hỗ trợ" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-[#d4e7d6] text-xs hover:bg-[#edf5e9] transition cursor-pointer">💬</button>
             </div>
         </header>
 
-        <div class="flex-1 grid xl:grid-cols-[minmax(0,1fr)_300px] gap-6 p-4 sm:p-8">
+        <div class="flex-1 p-4 sm:p-8">
 
-    <!-- Main Content: 4-Step Guided Flow -->
+    <!-- Main Content: 5-Step Guided Flow -->
     <main class="min-w-0 space-y-5">
 
-        <!-- Welcome hero (text follows the current step) -->
-        <section class="relative overflow-hidden rounded-3xl bg-white border border-[#e2f0db] p-6 sm:p-7 flex items-center gap-6">
-            <div class="flex-1 min-w-0 space-y-2 relative z-10">
-                <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[#091710]" data-i18n="hero_hello">Xin chào! 🌱</h2>
-                <p id="heroHint" class="text-sm text-[#2c4a3c] max-w-md">Bắt đầu bằng thông tin cơ sở. Sau đó nạp chứng từ, EcoStream sẽ tự điền biểu khảo sát để bạn rà soát.</p>
-                <p class="text-xs text-[#6a8978]" data-i18n="hero_reg">Biểu mẫu theo CV 1790/VNL-P16 · Nghị định 06/2022/NĐ-CP</p>
-            </div>
-            <svg class="hidden sm:block w-44 h-32 shrink-0" viewBox="0 0 220 160" fill="none" aria-hidden="true">
-                <circle cx="150" cy="70" r="62" fill="#edf5e9"/>
-                <rect x="40" y="88" width="120" height="52" rx="6" fill="#003c33"/>
-                <rect x="58" y="60" width="16" height="40" rx="3" fill="#2a5c47"/>
-                <rect x="84" y="48" width="16" height="52" rx="3" fill="#2a5c47"/>
-                <path d="M66 52c-6-10 4-18 10-12 2-10 16-8 14 2" stroke="#cce5c0" stroke-width="4" stroke-linecap="round"/>
-                <rect x="56" y="104" width="18" height="14" rx="2" fill="#9fe870"/>
-                <rect x="84" y="104" width="18" height="14" rx="2" fill="#9fe870"/>
-                <rect x="112" y="104" width="18" height="14" rx="2" fill="#9fe870" opacity=".6"/>
-                <path d="M176 120c0-26 14-44 34-50-2 24-14 44-34 50Z" fill="#9fe870"/>
-                <path d="M176 120c6-16 14-28 26-38" stroke="#2a5c47" stroke-width="3" stroke-linecap="round"/>
-                <rect x="20" y="138" width="190" height="6" rx="3" fill="#cce5c0"/>
-            </svg>
+        <!-- Compact step banner -->
+        <section class="rounded-2xl bg-white border border-[#e2f0db] px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+            <p id="heroHint" class="text-xs sm:text-sm font-medium text-[#2c4a3c]">Điền thông tin cơ sở để bắt đầu kiểm kê.</p>
+            <span class="text-[11px] text-[#6a8978] whitespace-nowrap" data-i18n="hero_reg">CV 1790/VNL-P16 · NĐ 06/2022/NĐ-CP</span>
         </section>
 
         <!-- STEP 1: FACILITY SURVEY GENERAL INFO (CV 1790/VNL-P16) -->
         <section id="sectionFacilityInfo" class="bg-white rounded-2xl border border-[#e2f0db] shadow-xs p-5 sm:p-7 space-y-5" aria-labelledby="facilityFormTitle">
-            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[#e2f0db] pb-4">
-                <div class="space-y-1">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]" data-i18n="s1_kicker">Bước 1 / 4 · Phiếu thu thập (CV 1790/VNL-P16)</p>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2f0db] pb-3.5">
+                <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]" data-i18n="s1_kicker">Bước 1 / 5 · Thông tin cơ sở</p>
                     <h1 id="facilityFormTitle" class="text-lg sm:text-xl font-bold text-[#091710] tracking-tight" data-i18n="s1_heading">
-                        Thông tin cơ sở trước khi nạp chứng từ
+                        Thông tin chung của cơ sở
                     </h1>
-                    <p class="text-xs text-[#6a8978]" data-i18n-html="s1_desc">
-                        Dữ liệu tự động điền vào sheet <span class="font-mono text-[#183026]">Thông tin chung</span> của file khảo sát.
-                    </p>
                 </div>
 
-                <button type="button" onclick="clearFacilityInfo()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition whitespace-nowrap self-start" data-i18n="s1_clear">
+                <button type="button" onclick="clearFacilityInfo()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition whitespace-nowrap self-start cursor-pointer" data-i18n="s1_clear">
                     Xóa trắng
                 </button>
             </div>
 
-            <form id="facilityInfoForm" onsubmit="proceedToUploadStep(event)" class="space-y-5">
+            <form id="facilityInfoForm" onsubmit="proceedToUploadStep(event)" class="space-y-4">
                 <!-- Contact Person Info -->
                 <div class="rounded-xl border border-[#e2f0db] bg-[#f5f9f4]/60 p-4 space-y-3">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-[#183026]" data-i18n="s1_contact_title">Người cung cấp thông tin</h2>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label for="contactNameInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n="s1_contact_name">Họ và tên</label>
-                            <input type="text" id="contactNameInput" name="contact_name" placeholder="Nguyễn Thu Trang" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="contactNameInput" name="contact_name" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                         <div>
                             <label for="contactRoleInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n="s1_contact_role">Chức vụ / Bộ phận</label>
-                            <input type="text" id="contactRoleInput" name="contact_role" placeholder="Phụ trách HSE / Kỹ thuật" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="contactRoleInput" name="contact_role" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                         <div>
                             <label for="contactPhoneInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n="s1_contact_phone">Điện thoại</label>
-                            <input type="text" id="contactPhoneInput" name="contact_phone" placeholder="0912 345 678" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="contactPhoneInput" name="contact_phone" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                         <div>
                             <label for="contactEmailInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n="s1_contact_email">Email</label>
-                            <input type="email" id="contactEmailInput" name="contact_email" placeholder="hse@doanhnghiep.vn" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="email" id="contactEmailInput" name="contact_email" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                     </div>
                 </div>
@@ -681,7 +679,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="sm:col-span-2">
                             <label for="locationInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n-html="s1_facility_name">1. Tên cơ sở <span class="text-red-600">*</span></label>
-                            <input type="text" id="locationInput" name="location" placeholder="Nhà máy May & Năng lượng Hà Nam" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white" required>
+                            <input type="text" id="locationInput" name="location" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white" required>
                         </div>
                         <div>
                             <label for="periodInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n-html="s1_period">Năm kiểm kê <span class="text-red-600">*</span></label>
@@ -689,29 +687,29 @@
                         </div>
                     </div>
                     <div>
-                        <label for="companyInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n-html="s1_company">Đơn vị chủ quản <span class="text-[#6a8978] font-normal">(để trống nếu trùng Tên cơ sở)</span></label>
-                        <input type="text" id="companyInput" name="company" placeholder="Công ty Cổ phần..." class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                        <label for="companyInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n-html="s1_company">Đơn vị chủ quản</label>
+                        <input type="text" id="companyInput" name="company" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                     </div>
                     <div>
                         <label for="facilityAddressInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n="s1_address">Địa chỉ</label>
-                        <input type="text" id="facilityAddressInput" name="facility_address" placeholder="Lô CN-08, KCN..." class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                        <input type="text" id="facilityAddressInput" name="facility_address" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label for="facilityPhoneInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n="s1_fac_phone">Điện thoại cơ sở</label>
-                            <input type="text" id="facilityPhoneInput" name="facility_phone" placeholder="024 3888 9999" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="facilityPhoneInput" name="facility_phone" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                         <div>
                             <label for="facilityEmailInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n="s1_fac_email">Email cơ sở</label>
-                            <input type="email" id="facilityEmailInput" name="facility_email" placeholder="info@doanhnghiep.vn" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="email" id="facilityEmailInput" name="facility_email" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                         <div>
                             <label for="legalRepInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n="s1_legal_rep">Người đại diện pháp luật</label>
-                            <input type="text" id="legalRepInput" name="legal_representative" placeholder="Trần Đình Minh" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="legalRepInput" name="legal_representative" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                         <div>
                             <label for="legalRepTitleInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n="s1_legal_title">Chức danh</label>
-                            <input type="text" id="legalRepTitleInput" name="legal_rep_title" placeholder="Tổng Giám đốc" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="legalRepTitleInput" name="legal_rep_title" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                     </div>
                 </div>
@@ -721,12 +719,12 @@
                     <h2 class="text-xs font-bold uppercase tracking-wider text-[#183026]" data-i18n="s1_part2_title">Phần II. Ngành nghề & hoạt động</h2>
                     <div>
                         <label for="industrySectorInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n="s1_sector">Ngành nghề sản xuất / Loại hình kinh doanh</label>
-                        <input type="text" id="industrySectorInput" name="industry_sector" placeholder="Sản xuất hàng may mặc..." class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                        <input type="text" id="industrySectorInput" name="industry_sector" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label for="operatingStatusInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n="s1_status">Tình trạng hoạt động</label>
-                            <input type="text" id="operatingStatusInput" name="operating_status" list="operatingStatusOptions" placeholder="Đang hoạt động" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="operatingStatusInput" name="operating_status" list="operatingStatusOptions" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                             <datalist id="operatingStatusOptions">
                                 <option value="Đang hoạt động">
                                 <option value="Hoạt động ổn định 3 ca">
@@ -737,34 +735,187 @@
                         </div>
                         <div>
                             <label for="startYearInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n="s1_start_year">Năm bắt đầu hoạt động</label>
-                            <input type="text" id="startYearInput" name="start_year" maxlength="20" placeholder="2018" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                            <input type="text" id="startYearInput" name="start_year" maxlength="20" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                         </div>
                     </div>
                 </div>
 
                 <!-- FACILITY REPRESENTATIVE SIGNATURE -->
-                <div class="rounded-xl border border-[#e2f0db] bg-white p-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                    <div class="flex-1">
-                        <label for="facilityRepInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n-html="s1_fac_rep">Đại diện cơ sở <span class="text-[#6a8978] font-normal">(tùy chọn — để trống nếu ký tay khi in)</span></label>
-                        <input type="text" id="facilityRepInput" name="facility_representative" placeholder="Họ tên đại diện cơ sở" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
-                    </div>
+                <div class="rounded-xl border border-[#e2f0db] bg-white p-4">
+                    <label for="facilityRepInput" class="block text-xs font-medium text-[#2c4a3c] mb-1" data-i18n-html="s1_fac_rep">Đại diện cơ sở</label>
+                    <input type="text" id="facilityRepInput" name="facility_representative" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
                 </div>
 
                 <div class="pt-1 flex justify-end">
-                    <button type="submit" id="btnProceedUpload" class="w-full sm:w-auto px-6 py-2.5 rounded-lg text-sm font-semibold text-white gradient-brand transition inline-flex items-center justify-center gap-2">
-                        <span data-i18n="s1_next">Tiếp tục: Nạp chứng từ</span>
+                    <button type="submit" id="btnProceedUpload" class="w-full sm:w-auto px-6 py-2.5 rounded-lg text-sm font-semibold text-white gradient-brand transition inline-flex items-center justify-center gap-2 cursor-pointer">
+                        <span data-i18n="s1_next">Tiếp tục: Tư vấn AI (Scoping)</span>
                         <span aria-hidden="true">→</span>
                     </button>
                 </div>
             </form>
         </section>
 
-        <!-- STEP 2: UPLOAD & READ DOCUMENTS -->
+        <!-- STEP 2: AI SCOPING WIZARD (GUIDED ONBOARDING) -->
+        <section id="sectionScopingWizard" class="hidden bg-white rounded-2xl border border-[#e2f0db] shadow-xs p-5 sm:p-7 space-y-5" aria-labelledby="scopingWizardTitle">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2f0db] pb-3.5">
+                <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]">Bước 2 / 5 · Tư vấn AI (Scoping)</p>
+                    <h2 id="scopingWizardTitle" class="text-lg sm:text-xl font-bold text-[#091710] tracking-tight">
+                        Xác định nguồn phát thải & Checklist chứng từ
+                    </h2>
+                </div>
+                <button type="button" onclick="showStep(3)" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#235f3a] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition whitespace-nowrap self-start cursor-pointer">
+                    Bỏ qua → Bước 3
+                </button>
+            </div>
+
+            <!-- Quick demo presets for 3 priority sectors -->
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="text-[#6a8978] font-medium">Mẫu nhanh:</span>
+                <button type="button" onclick="fillScopingDemo('TEXTILE_DYEING')" class="px-2.5 py-1 rounded-lg bg-[#f5f9f4] hover:bg-[#edf5e9] border border-[#cce5c0] text-[#235f3a] font-semibold transition cursor-pointer">🧵 Dệt nhuộm</button>
+                <button type="button" onclick="fillScopingDemo('PLASTICS_RUBBER')" class="px-2.5 py-1 rounded-lg bg-[#f5f9f4] hover:bg-[#edf5e9] border border-[#cce5c0] text-[#235f3a] font-semibold transition cursor-pointer">♻️ Nhựa bao bì</button>
+                <button type="button" onclick="fillScopingDemo('FOOD_BEVERAGE')" class="px-2.5 py-1 rounded-lg bg-[#f5f9f4] hover:bg-[#edf5e9] border border-[#cce5c0] text-[#235f3a] font-semibold transition cursor-pointer">❄️ Thực phẩm</button>
+            </div>
+
+            <form id="scopingWizardForm" onsubmit="runScopingWizardForm(event)" class="space-y-4">
+                <!-- Tầng 1 -->
+                <div class="rounded-xl border border-[#e2f0db] bg-[#f5f9f4]/60 p-4 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-[#183026]">1. Ngành nghề & quy trình</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="wizFacilityName" class="block text-xs font-medium text-[#2c4a3c] mb-1">Tên cơ sở / Nhà máy <span class="text-red-600">*</span></label>
+                            <input type="text" id="wizFacilityName" required class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                        </div>
+                        <div>
+                            <label for="wizSectorCode" class="block text-xs font-medium text-[#2c4a3c] mb-1">Nhóm ngành chính <span class="text-red-600">*</span></label>
+                            <select id="wizSectorCode" onchange="renderSectorDetailsBox()" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                                <option value="TEXTILE_DYEING">Sợi, dệt, nhuộm, may mặc</option>
+                                <option value="PLASTICS_RUBBER">Nhựa, bao bì, cao su</option>
+                                <option value="FOOD_BEVERAGE">Thực phẩm, đồ uống, chế biến nông sản</option>
+                                <option value="OTHER">Ngành Công Thương khác</option>
+                            </select>
+                        </div>
+                    </div>
+                    <label class="inline-flex items-center gap-2 text-xs text-[#2c4a3c] cursor-pointer">
+                        <input type="checkbox" id="wizIn2441" checked>
+                        <span>Thuộc danh mục <b>2.441 cơ sở</b> (QĐ 42/2026/QĐ-TTg · hạn nộp 31/03/2027)</span>
+                    </label>
+                    <div>
+                        <label for="wizFreeDesc" class="block text-xs font-medium text-[#2c4a3c] mb-1">Mô tả thiết bị chính <span class="text-[#6a8978] font-normal">(tùy chọn)</span></label>
+                        <textarea id="wizFreeDesc" rows="2" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white"></textarea>
+                    </div>
+                </div>
+
+                <!-- Tầng 2 -->
+                <div class="rounded-xl border border-[#e2f0db] bg-[#f5f9f4]/60 p-4 space-y-2.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-[#183026]">2. Thiết bị phát thải đang dùng</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#183026]">
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white border border-[#e2f0db] cursor-pointer">
+                            <input type="checkbox" id="wizStationary" onchange="toggleStationaryFuels()" class="mt-0.5">
+                            <span><b>Đốt cố định (1.1):</b> Lò hơi, lò sấy, máy phát điện</span>
+                        </label>
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white border border-[#e2f0db] cursor-pointer">
+                            <input type="checkbox" id="wizMobile" class="mt-0.5">
+                            <span><b>Đốt di động (1.2):</b> Xe nâng, xe tải công ty</span>
+                        </label>
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white border border-[#e2f0db] cursor-pointer">
+                            <input type="checkbox" id="wizSteam" class="mt-0.5">
+                            <span><b>Hơi mua ngoài (2.2):</b> Mua hơi từ KCN</span>
+                        </label>
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white border border-[#e2f0db] cursor-pointer">
+                            <input type="checkbox" id="wizSolar" class="mt-0.5">
+                            <span><b>Điện mặt trời mái nhà (2.1)</b></span>
+                        </label>
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white border border-[#e2f0db] cursor-pointer">
+                            <input type="checkbox" id="wizRefrigerants" class="mt-0.5">
+                            <span><b>Môi chất lạnh (1.4):</b> Chiller, kho lạnh, điều hòa CN</span>
+                        </label>
+                        <label class="flex items-start gap-2 p-2.5 rounded-lg bg-white border border-[#e2f0db] cursor-pointer">
+                            <input type="checkbox" id="wizWastewater" class="mt-0.5">
+                            <span><b>Nước thải nội bộ (1.4):</b> Trạm XLNT riêng</span>
+                        </label>
+                    </div>
+                    <div id="wizFuelsRow" class="hidden pt-1">
+                        <label for="wizStationaryFuels" class="block text-xs font-medium text-[#2c4a3c] mb-1">Nhiên liệu đốt cố định (cách nhau bằng dấu phẩy)</label>
+                        <input type="text" id="wizStationaryFuels" class="w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                    </div>
+                </div>
+
+                <!-- Tầng 3: Đặc thù ngành -->
+                <div id="wizSectorDetailsWrap" class="rounded-xl border border-[#e2f0db] bg-[#f5f9f4]/60 p-4 space-y-2.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-[#183026]">3. Đặc thù theo ngành</h3>
+                    <div id="wizSectorDetailsFields" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs"></div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <button type="button" onclick="showStep(1)" class="px-4 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition cursor-pointer">
+                        ← Bước 1: Thông tin
+                    </button>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span id="wizStatusMsg" class="text-xs text-[#6a8978]"></span>
+                        <button type="submit" id="btnRunScoping" class="w-full sm:w-auto px-6 py-2.5 rounded-lg text-sm font-semibold text-white gradient-brand transition inline-flex items-center justify-center gap-2 cursor-pointer">
+                            <span>✨ Phân tích & Lập Checklist</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Scoping Result Container -->
+            <div id="wizResultBox" class="hidden space-y-4 pt-4 border-t border-[#e2f0db]">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="space-y-0.5">
+                        <h3 class="text-sm font-bold text-[#091710]">Kết quả định hướng & Bản đồ chứng từ</h3>
+                        <p id="wizLegalBanner" class="text-xs text-[#2c4a3c]"></p>
+                    </div>
+                    <span id="wizModeBadge" class="ai-badge">AI đề xuất</span>
+                </div>
+
+                <div id="wizConfidenceNotes" class="hidden ai-warn space-y-1"></div>
+
+                <!-- Detected Sources Table -->
+                <div class="rounded-xl border border-[#e2f0db] overflow-hidden">
+                    <div class="px-3.5 py-2 bg-[#f5f9f4] border-b border-[#e2f0db] text-xs font-bold text-[#183026]">
+                        1. Nguồn phát thải đề xuất
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-[#f7faf7] border-b border-[#e2f0db] text-[11px] text-[#2c4a3c]">
+                                    <th class="p-2 text-center w-10">Chọn</th>
+                                    <th class="p-2">Nguồn phát thải</th>
+                                    <th class="p-2">Phạm vi</th>
+                                    <th class="p-2">Sheet Excel</th>
+                                    <th class="p-2">Mã hệ số (EF)</th>
+                                    <th class="p-2">Đơn vị</th>
+                                </tr>
+                            </thead>
+                            <tbody id="wizSourcesBody" class="divide-y divide-[#e2f0db]"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Department Checklists -->
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-[#183026]">2. Checklist chứng từ theo phòng ban</h4>
+                    <div id="wizChecklistsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+                </div>
+
+                <!-- Excel Config Summary -->
+                <div id="wizExcelSummary" class="rounded-xl border border-[#cce5c0] bg-[#f5f9f4] p-3.5 text-xs text-[#183026] space-y-1"></div>
+
+                <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
+                    <button type="button" onclick="applyScopingToStep3()" class="w-full sm:w-auto px-6 py-2.5 rounded-lg text-sm font-semibold text-white gradient-brand transition inline-flex items-center justify-center gap-2 cursor-pointer">
+                        <span>Áp dụng & Sang Bước 3: Nạp chứng từ →</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 3: UPLOAD & READ DOCUMENTS -->
         <section id="sectionInput" class="hidden bg-white rounded-2xl border border-[#e2f0db] shadow-xs p-5 sm:p-7 space-y-5">
-            <div class="space-y-1 border-b border-[#e2f0db] pb-4">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]" data-i18n="s2_kicker">Bước 2 / 4 · Nạp chứng từ</p>
+            <div class="border-b border-[#e2f0db] pb-3.5">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]" data-i18n="s3_upload_kicker">Bước 3 / 5 · Nạp chứng từ</p>
                 <h2 class="text-lg sm:text-xl font-bold text-[#091710] tracking-tight" data-i18n="s2_heading">Tải chứng từ để tạo biểu khảo sát</h2>
-                <p class="text-xs text-[#6a8978]" data-i18n="s2_desc">Hóa đơn điện EVN (.pdf), bảng kê nhiên liệu (.xlsx, .csv, .docx). Khi bật AI: thêm PDF scan và ảnh chụp hóa đơn (.png, .jpg, .heic). Dữ liệu thiếu giữ trống để rà soát.</p>
             </div>
 
             <!-- AI options for this run -->
@@ -773,8 +924,7 @@
                     <input type="checkbox" id="useAiToggle" onchange="onAiToggle(true)">
                     <span>Dùng AI đọc PDF scan / ảnh hóa đơn cho lượt này</span>
                 </label>
-                <p class="text-[11px]">AI chỉ đề xuất số liệu nháp; bạn duyệt từng ô; EcoStream tính phát thải bằng công thức cố định. Tắt AI thì chứng từ không được gửi tới bên thứ ba.</p>
-                <div id="freeTierBanner" class="hidden ai-warn"></div>
+                <p class="text-[11px]">AI chỉ đề xuất số liệu nháp; bạn duyệt từng ô; EcoStream tính phát thải bằng công thức cố định.</p>
                 <label id="aiConsentRow" class="hidden flex items-start gap-2">
                     <input type="checkbox" id="aiConsent" class="mt-0.5">
                     <span id="aiConsentText"></span>
@@ -784,9 +934,21 @@
             <!-- Summary of Step 1 Facility Info -->
             <div class="rounded-xl border border-[#cce5c0] bg-[#f5f9f4] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div id="facilitySummaryStrip" class="text-xs text-[#183026] space-y-0.5"></div>
-                <button type="button" onclick="backToFacilityInfo()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#235f3a] bg-white hover:bg-[#edf5e9] border border-[#cce5c0] transition shrink-0" data-i18n="s2_edit_info">
+                <button type="button" onclick="backToFacilityInfo()" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#235f3a] bg-white hover:bg-[#edf5e9] border border-[#cce5c0] transition shrink-0 cursor-pointer" data-i18n="s2_edit_info">
                     Sửa thông tin
                 </button>
+            </div>
+
+            <!-- Missing Data Check Panel (Step 3) -->
+            <div id="missingDataCheckBox" class="rounded-xl border border-[#e2f0db] bg-[#f5f9f4]/60 p-4 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#183026]">Kiểm tra dữ liệu cần nộp</h3>
+                        <span id="missingDataSummaryBadge" class="gap-pill miss">Đang kiểm tra…</span>
+                    </div>
+                    <button type="button" onclick="goToStepIfAllowed(2)" class="text-[11px] font-semibold text-[#235f3a] hover:underline cursor-pointer">Chỉnh danh mục ở Bước 2</button>
+                </div>
+                <div id="missingDataList" class="space-y-1.5 text-xs"></div>
             </div>
 
             <form id="calcForm" onsubmit="handleCalculate(event)" class="space-y-4">
@@ -807,7 +969,7 @@
                         </svg>
                     </div>
                     <p class="text-sm font-semibold text-[#091710]" id="dropzoneText" data-i18n-html="s2_dropzone">Kéo thả tệp vào đây, hoặc <span class="text-[#235f3a] underline">chọn từ máy tính</span></p>
-                    <p class="text-xs text-[#6a8978] mt-1" data-i18n="s2_dropzone_sub">PDF, XLSX, CSV, DOCX, ảnh PNG/JPG/HEIC (ảnh cần bật AI) · Tối đa 100 tệp, 10 MB/tệp</p>
+                    <p class="text-xs text-[#6a8978] mt-1" data-i18n="s2_dropzone_sub">PDF, XLSX, CSV, DOCX, PNG/JPG/HEIC · Tối đa 100 tệp, 10 MB/tệp</p>
                 </div>
 
                 <div id="selectedFilesBox" class="hidden bg-[#f7faf7] border border-[#e0ece0] rounded-xl p-3.5">
@@ -819,10 +981,10 @@
                 </div>
 
                 <div class="pt-1 flex flex-wrap items-center justify-between gap-3">
-                    <button type="button" onclick="backToFacilityInfo()" class="px-4 py-2.5 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition" data-i18n="s2_back">
-                        ← Bước 1: Thông tin cơ sở
+                    <button type="button" onclick="goToStepIfAllowed(2)" class="px-4 py-2.5 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition cursor-pointer" data-i18n="s2_back">
+                        ← Bước 2: Tư vấn AI
                     </button>
-                    <button type="submit" id="btnCalculate" class="w-full sm:w-auto px-6 py-2.5 rounded-lg text-sm font-semibold text-white gradient-brand transition inline-flex items-center justify-center gap-2">
+                    <button type="submit" id="btnCalculate" class="w-full sm:w-auto px-6 py-2.5 rounded-lg text-sm font-semibold text-white gradient-brand transition inline-flex items-center justify-center gap-2 cursor-pointer">
                         <span data-i18n="s2_next">Đọc chứng từ & tạo biểu khảo sát</span>
                         <span aria-hidden="true">→</span>
                     </button>
@@ -832,11 +994,10 @@
 
         <!-- STEP 3: Interactive Survey Excel Editor -->
         <section id="sectionReview" class="hidden bg-white rounded-2xl border border-[#e2f0db] shadow-xs p-5 sm:p-7 space-y-5" aria-labelledby="reviewTitle">
-            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#e2f0db] pb-4">
-                <div class="space-y-1">
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]" data-i18n="s3_kicker">Bước 3 / 4 · Kiểm tra & điền file Excel khảo sát</p>
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#e2f0db] pb-3.5">
+                <div>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]" data-i18n="s3_kicker">Bước 4 / 5 · Rà soát biểu Excel</p>
                     <h2 id="reviewTitle" class="text-lg sm:text-xl font-bold text-[#091710] tracking-tight" data-i18n="s3_heading">Kiểm tra & chỉnh sửa trực tiếp trong biểu khảo sát</h2>
-                    <p class="text-xs text-[#6a8978]" data-i18n-html="s3_desc">Xem dữ liệu đã bóc tách theo từng sheet Excel; điền thêm hoặc sửa trực tiếp vào ô trống và lưu thẳng vào file <span class="font-mono text-[#183026]">.xlsx</span>.</p>
                 </div>
                 <p id="reviewRunId" class="text-[11px] font-mono text-[#6a8978]"></p>
             </div>
@@ -1082,8 +1243,8 @@
                 </details>
                 <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="goToStepIfAllowed(1)" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition" data-i18n="back_step1">← Bước 1: Thông tin</button>
-                        <button type="button" onclick="goToStepIfAllowed(2)" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition" data-i18n="back_step2">← Bước 2: Chứng từ</button>
+                        <button type="button" onclick="goToStepIfAllowed(1)" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition cursor-pointer" data-i18n="back_step1">← Bước 1: Thông tin</button>
+                        <button type="button" onclick="goToStepIfAllowed(3)" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition cursor-pointer" data-i18n="back_step3_upload">← Bước 3: Chứng từ</button>
                     </div>
                     <button id="btnSurveyCalculate" type="submit" class="px-6 py-2.5 rounded-lg text-sm font-semibold text-white gradient-brand transition" data-i18n="s3_next">Tính phát thải & xuất kết quả →</button>
                 </div>
@@ -1258,14 +1419,14 @@
                 <!-- Step 4 Bottom Action Bar: Review Previous Steps & Start New Run -->
                 <div class="pt-4 border-t border-[#e2f0db] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="goToStepIfAllowed(1)" class="px-3 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition" data-i18n="back_step1">
+                        <button type="button" onclick="goToStepIfAllowed(1)" class="px-3 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition cursor-pointer" data-i18n="back_step1">
                             ← Bước 1: Thông tin
                         </button>
-                        <button type="button" onclick="goToStepIfAllowed(2)" class="px-3 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition" data-i18n="back_step2">
-                            ← Bước 2: Chứng từ
+                        <button type="button" onclick="goToStepIfAllowed(3)" class="px-3 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition cursor-pointer" data-i18n="back_step3_upload">
+                            ← Bước 3: Chứng từ
                         </button>
-                        <button type="button" onclick="goToStepIfAllowed(3)" class="px-3 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition" data-i18n="back_step3">
-                            ← Bước 3: Rà soát
+                        <button type="button" onclick="goToStepIfAllowed(4)" class="px-3 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition cursor-pointer" data-i18n="back_step4">
+                            ← Bước 4: Rà soát
                         </button>
                     </div>
 
@@ -1283,73 +1444,80 @@
 
                 </main>
 
-                <!-- ── Right panel: progress timeline + reminders (like the calendar column) ── -->
-                <aside class="hidden xl:flex flex-col gap-5">
-                    <section class="rounded-3xl bg-white border border-[#e2f0db] p-5">
-                        <div class="flex items-center justify-between">
-                            <h3 class="text-sm font-bold text-[#091710]" data-i18n="progress_title">Tiến trình kiểm kê
-                            </h3>
-                            <span id="sideProgressText"
-                                class="text-[11px] font-semibold text-[#2a5c47] bg-[#edf5e9] px-2 py-0.5 rounded-full">1/4</span>
-                        </div>
-                        <ol class="mt-4 relative border-l-2 border-dashed border-[#cce5c0] ml-2 space-y-4">
-                            <li id="timelineStep1" class="timeline-item"><span class="timeline-dot"></span>
-                                <div class="timeline-card">
-                                    <div class="font-semibold" data-i18n="step1_nav">Thông tin cơ sở</div>
-                                    <div class="timeline-sub" data-i18n="step1_sub">Phiếu thông tin chung</div>
-                                </div>
-                            </li>
-                            <li id="timelineStep2" class="timeline-item"><span class="timeline-dot"></span>
-                                <div class="timeline-card">
-                                    <div class="font-semibold" data-i18n="step2_nav">Nạp chứng từ</div>
-                                    <div class="timeline-sub" data-i18n="step2_sub">PDF, Excel, Word, CSV, ảnh (AI)</div>
-                                </div>
-                            </li>
-                            <li id="timelineStep3" class="timeline-item"><span class="timeline-dot"></span>
-                                <div class="timeline-card">
-                                    <div class="font-semibold" data-i18n="step3_nav">Rà soát biểu Excel</div>
-                                    <div class="timeline-sub" data-i18n="step3_sub">Sửa, bổ sung ô còn trống</div>
-                                </div>
-                            </li>
-                            <li id="timelineStep4" class="timeline-item"><span class="timeline-dot"></span>
-                                <div class="timeline-card">
-                                    <div class="font-semibold" data-i18n="step4_nav">Kết quả & báo cáo</div>
-                                    <div class="timeline-sub" data-i18n="step4_sub">Scope 1/2, tải 3 tệp</div>
-                                </div>
-                            </li>
-                        </ol>
-                    </section>
-
-                    <section class="rounded-3xl bg-white border border-[#e2f0db] p-5 space-y-3">
-                        <h3 class="text-sm font-bold text-[#091710]" data-i18n="notes_title">Lưu ý khi dùng</h3>
-                        <div class="flex gap-3 text-xs text-[#2c4a3c]">
-                            <span
-                                class="w-8 h-8 rounded-xl bg-[#edf5e9] text-[#235f3a] flex items-center justify-center shrink-0 font-bold">PDF</span>
-                            <p data-i18n="note_pdf">PDF có chữ được đọc bằng luật cố định. <b>PDF scan và ảnh</b> chỉ đọc được khi bật AI; ô AI điền được tô màu và cần bạn duyệt.</p>
-                        </div>
-                        <div class="flex gap-3 text-xs text-[#2c4a3c]">
-                            <span
-                                class="w-8 h-8 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center shrink-0 font-bold">!</span>
-                            <p data-i18n="note_missing">Sinh khối, chất thải, LNG… chưa có hệ số riêng nên được ghi
-                                <b>CHƯA TÍNH</b>, không cộng vào tổng.
-                            </p>
-                        </div>
-                        <div class="flex gap-3 text-xs text-[#2c4a3c]">
-                            <span
-                                class="w-8 h-8 rounded-xl bg-[#edf5e9] text-[#235f3a] flex items-center justify-center shrink-0 font-bold">✓</span>
-                            <p data-i18n="note_draft">Kết quả là <b>bản dự thảo</b>, cần đối chiếu chứng từ gốc trước
-                                khi nộp.</p>
-                        </div>
-                    </section>
-                </aside>
-
-            </div><!-- /grid -->
+            </div><!-- /content wrap -->
 
             <footer class="px-8 py-4 text-center text-xs text-[#6a8978]" data-i18n="footer_text">
                 EcoStream · Kiểm kê khí nhà kính cấp cơ sở (NĐ 06/2022/NĐ-CP)
             </footer>
         </div><!-- /main area -->
     </div><!-- /app frame -->
+
+    <!-- ── User Guide Modal ── -->
+    <div id="guideModal"
+        class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs"
+        role="dialog" aria-modal="true" aria-labelledby="guideModalTitle"
+        onclick="if(event.target===this) closeModal('guideModal')">
+        <div class="w-full max-w-2xl rounded-2xl bg-white border border-[#d4e7d6] shadow-2xl p-6 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-[#e2f0db] pb-3">
+                <h2 id="guideModalTitle" class="text-base font-bold text-[#091710] flex items-center gap-2">
+                    <span aria-hidden="true">📖</span>
+                    <span data-i18n="guide_title">Hướng dẫn sử dụng EcoStream</span>
+                </h2>
+                <button type="button" onclick="closeModal('guideModal')"
+                    class="w-7 h-7 rounded-lg text-[#6a8978] hover:bg-[#edf5e9] flex items-center justify-center transition cursor-pointer"
+                    aria-label="Close">✕</button>
+            </div>
+
+            <div class="space-y-3.5 text-xs text-[#2c4a3c] leading-relaxed">
+                <div class="rounded-xl bg-[#f5f9f4] border border-[#e2f0db] p-4 space-y-2.5">
+                    <div class="font-bold text-sm text-[#091710]">Quy trình kiểm kê 5 bước</div>
+                    <ol class="space-y-2">
+                        <li class="flex gap-2.5">
+                            <span class="w-5 h-5 rounded-md bg-[#2f7a4a] text-white font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                            <div><b>Thông tin cơ sở:</b> Nhập <b>Tên cơ sở</b>, <b>Năm kiểm kê</b> (bắt buộc) cùng đơn vị chủ quản, địa chỉ, ngành nghề và người đại diện. Dữ liệu này được tự động điền vào sheet <i>Thông tin chung</i> của biểu khảo sát và đồng bộ sang Bước 2.</div>
+                        </li>
+                        <li class="flex gap-2.5">
+                            <span class="w-5 h-5 rounded-md bg-[#2f7a4a] text-white font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                            <div><b>Tư vấn AI (Scoping):</b> Chọn nhóm ngành và tích các thiết bị phát thải đang vận hành (lò hơi, xe nâng, kho lạnh, hơi mua ngoài, trạm xử lý nước thải…). Bấm <b>Phân tích &amp; Lập Checklist</b> để nhận danh sách nguồn phát thải và chứng từ cần thu thập theo từng phòng ban, rồi bấm <b>Áp dụng &amp; Sang Bước 3</b> (hoặc bấm <b>Bỏ qua → Bước 3</b> nếu bạn đã chuẩn bị sẵn chứng từ).</div>
+                        </li>
+                        <li class="flex gap-2.5">
+                            <span class="w-5 h-5 rounded-md bg-[#2f7a4a] text-white font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                            <div><b>Nạp chứng từ:</b> Kiểm tra bảng <b>Kiểm tra dữ liệu cần nộp</b> để biết mục nào đã có hoặc còn thiếu. Kéo thả hóa đơn điện EVN, bảng kê nhiên liệu (PDF, XLSX, DOCX, CSV, ảnh PNG/JPG/HEIC; tối đa 100 tệp, 10 MB/tệp). Nếu bật AI cho PDF scan/ảnh, bạn có thể che thông tin nhạy cảm trước khi bấm <b>Đọc chứng từ &amp; tạo biểu khảo sát</b>.</div>
+                        </li>
+                        <li class="flex gap-2.5">
+                            <span class="w-5 h-5 rounded-md bg-[#2f7a4a] text-white font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
+                            <div><b>Rà soát biểu Excel:</b> Mở từng tab (<i>Thông tin chung</i>, <i>1.1 Cố định</i>, <i>1.2 Di động</i>, <i>2.1 Điện EVN</i>…) để kiểm tra số liệu. Ô <b>màu xanh</b> là do AI điền, ô <b>màu vàng</b> là ô cần kiểm tra/nhập tay; chỉnh sửa trực tiếp nếu thiếu, bấm <b>Duyệt</b> các ô AI và bấm <b>Lưu vào Excel</b>, sau đó bấm <b>Tính phát thải &amp; xuất kết quả</b>.</div>
+                        </li>
+                        <li class="flex gap-2.5">
+                            <span class="w-5 h-5 rounded-md bg-[#2f7a4a] text-white font-bold flex items-center justify-center shrink-0 mt-0.5">5</span>
+                            <div><b>Kết quả &amp; báo cáo:</b> Xem tổng phát thải (tCO₂e), biểu đồ theo tháng, tỷ trọng Scope 1 / Scope 2 và nhận xét từ AI (nếu bật). Tải về trọn bộ 3 tệp gồm <b>Biểu khảo sát (.xlsx)</b>, <b>Workbook kiểm kê (.xlsx)</b> và <b>Báo cáo Word (.docx)</b>.</div>
+                        </li>
+                    </ol>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-[#edf5e9] text-[#235f3a] flex items-center justify-center shrink-0 font-bold">PDF</span>
+                        <p>PDF có chữ được đọc tự động bằng luật cố định. <b>PDF scan và ảnh chụp</b> cần bật AI; mọi ô AI đề xuất đều được tô màu để bạn kiểm tra và duyệt trước khi tính.</p>
+                    </div>
+                    <div class="flex gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-[#edf5e9] text-[#235f3a] flex items-center justify-center shrink-0 font-bold">🛡️</span>
+                        <p>Khi che thông tin nhạy cảm trước khi gửi AI (tên công ty, mã số thuế, SĐT, số tài khoản), <b>KHÔNG che tên hóa đơn, ngày/kỳ và toàn bộ số liệu</b> (tên hàng, đơn vị, số lượng) để AI đọc chính xác.</p>
+                    </div>
+                    <div class="flex gap-2.5">
+                        <span class="w-7 h-7 rounded-lg bg-[#edf5e9] text-[#235f3a] flex items-center justify-center shrink-0 font-bold">✓</span>
+                        <p>Kết quả là <b>bản dự thảo</b>; phép tính phát thải luôn do phần mềm thực hiện bằng công thức cố định, cần đối chiếu chứng từ gốc trước khi nộp.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-[#e2f0db] flex justify-end">
+                <button type="button" onclick="closeModal('guideModal')"
+                    class="px-5 py-2 rounded-lg text-xs font-semibold text-white gradient-brand transition cursor-pointer"
+                    data-i18n="btn_close">Đóng</button>
+            </div>
+        </div>
+    </div>
 
     <!-- ── Settings Modal ── -->
     <div id="settingsModal"
@@ -1534,7 +1702,7 @@
             <div class="rd-file" id="redactFileName"></div>
             <div class="rd-rules">
                 <b class="hide">■ Nên che:</b><span>tên công ty/người, mã số thuế, địa chỉ, số điện thoại, số tài khoản</span>
-                <b class="keep">✓ Giữ lại:</b><span>ngày/kỳ hóa đơn và bảng hàng hóa (tên hàng, đơn vị, số lượng) để AI đọc</span>
+                <b class="keep">✓ KHÔNG che:</b><span><b>tên hóa đơn</b>, ngày/kỳ hóa đơn và <b>toàn bộ số liệu</b> (tên hàng, đơn vị, số lượng) để AI đọc chính xác</span>
             </div>
         </div>
         <div class="rd-body">
@@ -1611,11 +1779,11 @@
         function setActiveStep(step, resetMax = false) {
             currentFlowStep = step;
             if (resetMax) {
-                maxReachedStep = step;
+                maxReachedStep = Math.max(1, step);
             } else {
-                maxReachedStep = Math.max(maxReachedStep, step);
+                maxReachedStep = Math.max(maxReachedStep, step, 1);
             }
-            for (let i = 1; i <= 4; i++) {
+            for (let i = 1; i <= 5; i++) {
                 const reachable = i <= maxReachedStep;
                 const badge = byId(`stepBadge${i}`);
                 if (badge) {
@@ -1631,19 +1799,20 @@
             }
             const dict = typeof I18N !== 'undefined' ? I18N[currentLang] : {
                 step_label: 'Bước',
-                titles: ['Thông tin cơ sở', 'Nạp chứng từ', 'Rà soát biểu khảo sát', 'Kết quả & báo cáo'],
+                titles: ['Thông tin cơ sở', 'Tư vấn AI (Scoping)', 'Nạp chứng từ', 'Rà soát biểu Excel', 'Kết quả & báo cáo'],
                 hints: [
-                    'Bắt đầu bằng thông tin cơ sở. Sau đó nạp chứng từ, EcoStream sẽ tự điền biểu khảo sát để bạn rà soát.',
-                    'Kéo thả hóa đơn điện EVN, bảng kê nhiên liệu (PDF có chữ, Excel, Word, CSV). Dữ liệu thiếu được giữ trống.',
-                    'Kiểm tra từng sheet, sửa hoặc bổ sung số liệu còn thiếu. Ô trống không được coi là số 0.',
-                    'Xem phát thải Scope 1/2 theo tháng và tải biểu khảo sát, workbook kiểm kê, báo cáo Word dự thảo.',
+                    'Điền thông tin cơ sở để bắt đầu kiểm kê.',
+                    'Chọn ngành & thiết bị để AI lập checklist chứng từ theo phòng ban (có thể bỏ qua).',
+                    'Kiểm tra mục dữ liệu còn thiếu và tải chứng từ lên.',
+                    'Rà soát, sửa các ô còn trống và duyệt ô do AI đề xuất.',
+                    'Xem kết quả phát thải Scope 1/2 và tải 3 tệp báo cáo.',
                 ],
             };
-            byId('topbarStep').textContent = `${dict.step_label} ${step} / 4`;
-            byId('topbarTitle').textContent = dict.titles[step - 1];
-            byId('heroHint').textContent = dict.hints[step - 1];
+            byId('topbarStep').textContent = `${dict.step_label} ${step} / 5`;
+            byId('topbarTitle').textContent = dict.titles[step - 1] || '';
+            byId('heroHint').textContent = dict.hints[step - 1] || '';
             const progress = byId('sideProgressText');
-            if (progress) progress.textContent = `${step}/4`;
+            if (progress) progress.textContent = `${step}/5`;
             updateTopbarFacility();
         }
 
@@ -1657,18 +1826,39 @@
             chip.title = chip.textContent;
         }
 
+        function syncStep1ToWizard() {
+            const facName = (byId('locationInput')?.value || '').trim();
+            const wizName = byId('wizFacilityName');
+            if (wizName && facName && !wizName.value.trim()) { wizName.value = facName; }
+            const sectorTxt = (byId('industrySectorInput')?.value || '').toLowerCase();
+            const wizSector = byId('wizSectorCode');
+            if (wizSector && sectorTxt) {
+                if (/dệt|may|nhuộm|sợi|textile/.test(sectorTxt)) wizSector.value = 'TEXTILE_DYEING';
+                else if (/nhựa|bao bì|cao su|plastic|rubber/.test(sectorTxt)) wizSector.value = 'PLASTICS_RUBBER';
+                else if (/thực phẩm|đồ uống|nông sản|thủy sản|food/.test(sectorTxt)) wizSector.value = 'FOOD_BEVERAGE';
+                renderSectorDetailsBox();
+            }
+        }
+
         function showStep(step, resetMax = false) {
             byId('sectionFacilityInfo').classList.toggle('hidden', step !== 1);
-            byId('sectionInput').classList.toggle('hidden', step !== 2);
-            byId('sectionReview').classList.toggle('hidden', step !== 3);
-            byId('sectionResults').classList.toggle('hidden', step !== 4);
+            byId('sectionScopingWizard').classList.toggle('hidden', step !== 2);
+            byId('sectionInput').classList.toggle('hidden', step !== 3);
+            byId('sectionReview').classList.toggle('hidden', step !== 4);
+            byId('sectionResults').classList.toggle('hidden', step !== 5);
             byId('sectionLoading').classList.add('hidden');
             if (step === 2) {
+                syncStep1ToWizard();
+            }
+            if (step === 3) {
                 renderFacilitySummaryStrip();
+                renderMissingDataCheck();
             }
             setActiveStep(step, resetMax);
-            const targetId = step === 1 ? 'sectionFacilityInfo' : step === 2 ? 'sectionInput' : step === 3 ? 'sectionReview' : 'sectionResults';
-            byId(targetId).scrollIntoView({ behavior: 'smooth' });
+            const targetId = step === 1 ? 'sectionFacilityInfo' : step === 2 ? 'sectionScopingWizard' : step === 3 ? 'sectionInput' : step === 4 ? 'sectionReview' : 'sectionResults';
+            const mainArea = document.querySelector('.app-main');
+            if (mainArea && mainArea.scrollHeight > mainArea.clientHeight) { mainArea.scrollTo({ top: 0, behavior: 'smooth' }); }
+            else { byId(targetId).scrollIntoView({ behavior: 'smooth' }); }
         }
 
         function goToStepIfAllowed(step) {
@@ -1760,7 +1950,7 @@
         }
 
         function backToUploadStep() {
-            showStep(2);
+            showStep(3);
         }
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -1769,7 +1959,8 @@
                 const el = byId(id);
                 if (el) el.addEventListener('input', () => { saveFacilityDraft(); updateTopbarFacility(); });
             });
-            setActiveStep(1, true);
+            renderSectorDetailsBox();
+            showStep(1, true);
             initAuthAndAi();
         });
 
@@ -1826,6 +2017,7 @@
             if (selectedFiles.length === 0) {
                 box.classList.add('hidden');
                 dropzoneText.innerHTML = 'Kéo thả tệp vào đây, hoặc <span class="text-[#235f3a] underline">chọn từ máy tính</span>';
+                renderMissingDataCheck();
                 return;
             }
 
@@ -1839,6 +2031,7 @@
                     <button type="button" onclick="removeFile(${i}, event)" class="text-[#6a8978] hover:text-red-700 font-bold ml-1">✕</button>
                 </div>
             `).join('');
+            renderMissingDataCheck();
         }
 
         async function handleCalculate(e) {
@@ -1862,11 +2055,11 @@
             if (useAi) {
                 try {
                     const result = await prepareRedaction(selectedFiles);
-                    if (result === null) { activeRequest = false; showStep(2); return; }  // user cancelled
+                    if (result === null) { activeRequest = false; showStep(3); return; }  // user cancelled
                     masks = result;
                 } catch (err) {
                     alert('Không chuẩn bị được bước che thông tin: ' + err.message);
-                    activeRequest = false; showStep(2); return;
+                    activeRequest = false; showStep(3); return;
                 }
             }
             const formData = new FormData(facilityForm);
@@ -2449,7 +2642,7 @@
         }
 
         function displayReview(data) {
-            showStep(3, true);
+            showStep(4, true);
             currentRunAiEnabled = !!(data.ai && data.ai.enabled);
             byId('auditResult').classList.add('hidden');
             byId('auditAckRow').classList.add('hidden');
@@ -2496,7 +2689,7 @@
                 }
                 const pending = pendingAiCells();
                 if (!reviewed && pending.length) {
-                    showStep(3);
+                    showStep(4);
                     byId('aiReviewPanel').scrollIntoView({ behavior: 'smooth' });
                     alert(`Còn ${pending.length} ô do AI đề xuất chưa duyệt. Hãy kiểm tra các ô tô màu rồi bấm Duyệt (hoặc sửa và lưu).`);
                     return;
@@ -2505,7 +2698,7 @@
                     showLoading('Đang kiểm tra dữ liệu bất thường...', 'Thiếu tháng, tăng đột biến, nhầm đơn vị.');
                     const audit = await runAudit(true);
                     if (audit && audit.audit_status === 'error' && !byId('auditAck').checked) {
-                        showStep(3);
+                        showStep(4);
                         byId('auditResult').scrollIntoView({ behavior: 'smooth' });
                         alert('Có cảnh báo dữ liệu mức cao. Hãy xem các thẻ cảnh báo, sửa nếu cần, hoặc tích "Tôi đã kiểm tra" rồi bấm tính lại.');
                         return;
@@ -2518,12 +2711,13 @@
                 displayResults(data);
             } catch (err) {
                 alert('Không thể tính toán: ' + err.message);
-                showStep(3);
+                showStep(4);
             } finally { activeRequest = false; }
         }
 
         // UI State Transitions
         function showLoading(title, subtitle) {
+            document.getElementById('sectionScopingWizard').classList.add('hidden');
             document.getElementById('sectionFacilityInfo').classList.add('hidden');
             document.getElementById('sectionInput').classList.add('hidden');
             document.getElementById('sectionResults').classList.add('hidden');
@@ -2548,6 +2742,7 @@
             surveyDirty = false;
             extraCellsEdits = {};
             selectedFiles = [];
+            missingDataManualOverrides = {};
             const fi = byId('fileInput');
             if (fi) fi.value = '';
             const ri = byId('reviewedInput');
@@ -2560,7 +2755,7 @@
         }
 
         function displayResults(data) {
-            showStep(4);
+            showStep(5);
 
             const s = data.summary || data;
             const rel = s.reliability || {};
@@ -2777,9 +2972,6 @@
             }
             box.classList.remove('hidden');
             byId('aiConsentText').textContent = aiStatus.consent_text || '';
-            const banner = byId('freeTierBanner');
-            banner.textContent = aiStatus.free_tier_notice ? '⚠️ ' + aiStatus.free_tier_notice : '';
-            banner.classList.toggle('hidden', !aiStatus.free_tier_notice);
             if (!aiToggleTouched) {
                 const saved = localStorage.getItem('ecostream_ai_mode');
                 byId('useAiToggle').checked = saved === 'off' ? false : saved === 'on' ? true : (aiStatus.default_on !== false);
@@ -3289,24 +3481,22 @@
         const I18N = {
             vi: {
                 step1_nav: 'Thông tin cơ sở',
-                step2_nav: 'Nạp chứng từ',
-                step3_nav: 'Rà soát biểu Excel',
-                step4_nav: 'Kết quả & báo cáo',
+                step2_nav: 'Tư vấn AI (Scoping)',
+                step3_nav: 'Nạp chứng từ',
+                step4_nav: 'Rà soát biểu Excel',
+                step5_nav: 'Kết quả & báo cáo',
                 step1_sub: 'Phiếu thông tin chung',
-                step2_sub: 'PDF, Excel, Word, CSV, ảnh (AI)',
-                step3_sub: 'Sửa, bổ sung ô còn trống',
-                step4_sub: 'Scope 1/2, tải 3 tệp',
+                step2_sub: 'Nguồn & checklist chứng từ',
+                step3_sub: 'Kiểm tra thiếu & tải tệp',
+                step4_sub: 'Sửa, duyệt ô còn trống',
+                step5_sub: 'Scope 1/2, tải 3 tệp',
+                nav_guide: 'Hướng dẫn sử dụng',
+                guide_title: 'Hướng dẫn sử dụng EcoStream',
                 nav_settings: 'Cài đặt',
                 nav_support: 'Hỗ trợ',
                 local_badge_title: 'EcoStream Web',
-                local_badge_desc: 'Chứng từ được lưu mã hóa trên máy chủ EcoStream. Phép tính phát thải luôn do phần mềm thực hiện.',
-                hero_hello: 'Xin chào! 🌱',
-                hero_reg: 'Biểu mẫu theo CV 1790/VNL-P16 · Nghị định 06/2022/NĐ-CP',
+                hero_reg: 'CV 1790/VNL-P16 · NĐ 06/2022/NĐ-CP',
                 progress_title: 'Tiến trình kiểm kê',
-                notes_title: 'Lưu ý khi dùng',
-                note_pdf: 'PDF có chữ được đọc bằng luật cố định. <b>PDF scan và ảnh</b> chỉ đọc được khi bật AI; ô AI điền được tô màu và cần bạn duyệt.',
-                note_missing: 'Sinh khối, chất thải, LNG… chưa có hệ số riêng nên được ghi <b>CHƯA TÍNH</b>, không cộng vào tổng.',
-                note_draft: 'Kết quả là <b>bản dự thảo</b>, cần đối chiếu chứng từ gốc trước khi nộp.',
                 footer_text: 'EcoStream · Kiểm kê khí nhà kính cấp cơ sở (NĐ 06/2022/NĐ-CP)',
                 settings_title: 'Cài đặt',
                 settings_theme_label: 'Giao diện (Theme)',
@@ -3328,9 +3518,8 @@
                 btn_close: 'Đóng',
                 step_label: 'Bước',
                 no_facility: 'Chưa có cơ sở',
-                s1_kicker: 'Bước 1 / 4 · Phiếu thu thập (CV 1790/VNL-P16)',
-                s1_heading: 'Thông tin cơ sở trước khi nạp chứng từ',
-                s1_desc: 'Dữ liệu tự động điền vào sheet <span class="font-mono text-[#183026]">Thông tin chung</span> của file khảo sát.',
+                s1_kicker: 'Bước 1 / 5 · Thông tin cơ sở',
+                s1_heading: 'Thông tin chung của cơ sở',
                 s1_clear: 'Xóa trắng',
                 s1_contact_title: 'Người cung cấp thông tin',
                 s1_contact_name: 'Họ và tên',
@@ -3340,7 +3529,7 @@
                 s1_part1_title: 'Phần I. Thông tin chung của cơ sở',
                 s1_facility_name: '1. Tên cơ sở <span class="text-red-600">*</span>',
                 s1_period: 'Năm kiểm kê <span class="text-red-600">*</span>',
-                s1_company: 'Đơn vị chủ quản <span class="text-[#6a8978] font-normal">(để trống nếu trùng Tên cơ sở)</span>',
+                s1_company: 'Đơn vị chủ quản',
                 s1_address: 'Địa chỉ',
                 s1_fac_phone: 'Điện thoại cơ sở',
                 s1_fac_email: 'Email cơ sở',
@@ -3350,20 +3539,18 @@
                 s1_sector: 'Ngành nghề sản xuất / Loại hình kinh doanh',
                 s1_status: 'Tình trạng hoạt động',
                 s1_start_year: 'Năm bắt đầu hoạt động',
-                s1_fac_rep: 'Đại diện cơ sở <span class="text-[#6a8978] font-normal">(tùy chọn — để trống nếu ký tay khi in)</span>',
-                s1_next: 'Tiếp tục: Nạp chứng từ',
-                s2_kicker: 'Bước 2 / 4 · Nạp chứng từ',
+                s1_fac_rep: 'Đại diện cơ sở',
+                s1_next: 'Tiếp tục: Tư vấn AI (Scoping)',
+                s3_upload_kicker: 'Bước 3 / 5 · Nạp chứng từ',
                 s2_heading: 'Tải chứng từ để tạo biểu khảo sát',
-                s2_desc: 'Hóa đơn điện EVN (.pdf), bảng kê nhiên liệu (.xlsx, .csv, .docx). Khi bật AI: thêm PDF scan và ảnh chụp hóa đơn (.png, .jpg, .heic). Dữ liệu thiếu giữ trống để rà soát.',
                 s2_edit_info: 'Sửa thông tin',
                 s2_dropzone: 'Kéo thả tệp vào đây, hoặc <span class="text-[#235f3a] underline">chọn từ máy tính</span>',
-                s2_dropzone_sub: 'PDF, XLSX, CSV, DOCX, ảnh PNG/JPG/HEIC (ảnh cần bật AI) · Tối đa 100 tệp, 10 MB/tệp',
+                s2_dropzone_sub: 'PDF, XLSX, CSV, DOCX, PNG/JPG/HEIC · Tối đa 100 tệp, 10 MB/tệp',
                 s2_selected_label: 'Chứng từ đã chọn',
-                s2_back: '← Bước 1: Thông tin cơ sở',
+                s2_back: '← Bước 2: Tư vấn AI',
                 s2_next: 'Đọc chứng từ & tạo biểu khảo sát',
-                s3_kicker: 'Bước 3 / 4 · Kiểm tra & điền file Excel khảo sát',
+                s3_kicker: 'Bước 4 / 5 · Rà soát biểu Excel',
                 s3_heading: 'Kiểm tra & chỉnh sửa trực tiếp trong biểu khảo sát',
-                s3_desc: 'Xem dữ liệu đã bóc tách theo từng sheet Excel; điền thêm hoặc sửa trực tiếp vào ô trống và lưu thẳng vào file <span class="font-mono text-[#183026]">.xlsx</span>.',
                 s3_evidence_title: 'Chứng từ đã nạp',
                 tab_info: 'Thông tin chung',
                 tab_11: '1.1 Cố định',
@@ -3385,7 +3572,7 @@
                 kpi_rel_sub: 'Chỉ số nội bộ',
                 chart_monthly: 'Phát thải theo tháng',
                 chart_share: 'Tỷ trọng phạm vi',
-                dl_heading: '4. Tải hồ sơ & báo cáo',
+                dl_heading: 'Tải hồ sơ & báo cáo',
                 dl_draft_note: 'Bản dự thảo — cần rà soát trước khi nộp',
                 dl_survey: 'Biểu khảo sát',
                 dl_workbook: 'Workbook kiểm kê',
@@ -3400,37 +3587,36 @@
                 th_evidence: 'Chứng từ',
                 th_conf: 'Tin cậy',
                 back_step1: '← Bước 1: Thông tin',
-                back_step2: '← Bước 2: Chứng từ',
-                back_step3: '← Bước 3: Rà soát',
+                back_step3_upload: '← Bước 3: Chứng từ',
+                back_step4: '← Bước 4: Rà soát',
                 s4_reset: 'Tính Toán Lượt Mới',
-                titles: ['Thông tin cơ sở', 'Nạp chứng từ', 'Rà soát biểu khảo sát', 'Kết quả & báo cáo'],
+                titles: ['Thông tin cơ sở', 'Tư vấn AI (Scoping)', 'Nạp chứng từ', 'Rà soát biểu Excel', 'Kết quả & báo cáo'],
                 hints: [
-                    'Bắt đầu bằng thông tin cơ sở. Sau đó nạp chứng từ, EcoStream sẽ tự điền biểu khảo sát để bạn rà soát.',
-                    'Kéo thả hóa đơn điện EVN, bảng kê nhiên liệu (PDF có chữ, Excel, Word, CSV). Dữ liệu thiếu được giữ trống.',
-                    'Kiểm tra từng sheet, sửa hoặc bổ sung số liệu còn thiếu. Ô trống không được coi là số 0.',
-                    'Xem phát thải Scope 1/2 theo tháng và tải biểu khảo sát, workbook kiểm kê, báo cáo Word dự thảo.',
+                    'Điền thông tin cơ sở để bắt đầu kiểm kê.',
+                    'Chọn ngành & thiết bị để AI lập checklist chứng từ theo phòng ban (có thể bỏ qua).',
+                    'Kiểm tra mục dữ liệu còn thiếu và tải chứng từ lên.',
+                    'Rà soát, sửa các ô còn trống và duyệt ô do AI đề xuất.',
+                    'Xem kết quả phát thải Scope 1/2 và tải 3 tệp báo cáo.',
                 ],
             },
             en: {
                 step1_nav: 'Facility Info',
-                step2_nav: 'Upload Evidence',
-                step3_nav: 'Review Survey',
-                step4_nav: 'Results & Reports',
+                step2_nav: 'AI Scoping',
+                step3_nav: 'Upload Evidence',
+                step4_nav: 'Review Survey',
+                step5_nav: 'Results & Reports',
                 step1_sub: 'General facility profile',
-                step2_sub: 'PDF, Excel, Word, CSV, photos (AI)',
-                step3_sub: 'Edit & fill missing cells',
-                step4_sub: 'Scope 1/2, download 3 files',
+                step2_sub: 'Sources & document checklist',
+                step3_sub: 'Check gaps & upload files',
+                step4_sub: 'Edit & approve cells',
+                step5_sub: 'Scope 1/2, download 3 files',
+                nav_guide: 'User Guide',
+                guide_title: 'EcoStream User Guide',
                 nav_settings: 'Settings',
                 nav_support: 'Support',
                 local_badge_title: 'EcoStream Web',
-                local_badge_desc: 'Documents are stored encrypted on the EcoStream server. Emissions are always calculated by the software.',
-                hero_hello: 'Hello! 🌱',
-                hero_reg: 'Template per CV 1790/VNL-P16 · Decree 06/2022/ND-CP',
+                hero_reg: 'CV 1790/VNL-P16 · Decree 06/2022/ND-CP',
                 progress_title: 'Inventory Progress',
-                notes_title: 'Usage Notes',
-                note_pdf: 'Text-layer PDFs are read by fixed rules. <b>Scanned PDFs and photos</b> are read only when AI is on; AI-filled cells are highlighted and need your approval.',
-                note_missing: 'Biomass, waste, LNG… without custom factors are marked <b>NOT CALCULATED</b> and excluded from total.',
-                note_draft: 'Results are a <b>draft</b>; verify against original invoices before official submission.',
                 footer_text: 'EcoStream · Facility-level GHG Inventory (Decree 06/2022/ND-CP)',
                 settings_title: 'Settings',
                 settings_theme_label: 'Appearance (Theme)',
@@ -3452,9 +3638,8 @@
                 btn_close: 'Close',
                 step_label: 'Step',
                 no_facility: 'No facility yet',
-                s1_kicker: 'Step 1 / 4 · Collection Form (CV 1790/VNL-P16)',
-                s1_heading: 'Facility information before uploading documents',
-                s1_desc: 'Data is auto-filled into the <span class="font-mono text-[#183026]">General Info</span> sheet of the survey workbook.',
+                s1_kicker: 'Step 1 / 5 · Facility Info',
+                s1_heading: 'General Facility Information',
                 s1_clear: 'Clear form',
                 s1_contact_title: 'Contact Person',
                 s1_contact_name: 'Full Name',
@@ -3464,7 +3649,7 @@
                 s1_part1_title: 'Part I. General Facility Information',
                 s1_facility_name: '1. Facility Name <span class="text-red-600">*</span>',
                 s1_period: 'Inventory Year <span class="text-red-600">*</span>',
-                s1_company: 'Parent Company <span class="text-[#6a8978] font-normal">(leave blank if same as Facility Name)</span>',
+                s1_company: 'Parent Company',
                 s1_address: 'Address',
                 s1_fac_phone: 'Facility Phone',
                 s1_fac_email: 'Facility Email',
@@ -3474,20 +3659,18 @@
                 s1_sector: 'Industry Sector / Business Type',
                 s1_status: 'Operating Status',
                 s1_start_year: 'Start Year',
-                s1_fac_rep: 'Facility Representative <span class="text-[#6a8978] font-normal">(optional — leave blank to sign on print)</span>',
-                s1_next: 'Continue: Upload Evidence',
-                s2_kicker: 'Step 2 / 4 · Upload Evidence',
+                s1_fac_rep: 'Facility Representative',
+                s1_next: 'Continue: AI Scoping',
+                s3_upload_kicker: 'Step 3 / 5 · Upload Evidence',
                 s2_heading: 'Upload documents to generate survey sheet',
-                s2_desc: 'EVN electricity bills (.pdf), fuel logs (.xlsx, .csv, .docx). With AI on: scanned PDFs and invoice photos (.png, .jpg, .heic). Missing values remain blank for review.',
                 s2_edit_info: 'Edit info',
                 s2_dropzone: 'Drag & drop files here, or <span class="text-[#235f3a] underline">browse from computer</span>',
-                s2_dropzone_sub: 'PDF, XLSX, CSV, DOCX, PNG/JPG/HEIC photos (photos need AI) · Up to 100 files, 10 MB/file',
+                s2_dropzone_sub: 'PDF, XLSX, CSV, DOCX, PNG/JPG/HEIC · Up to 100 files, 10 MB/file',
                 s2_selected_label: 'Selected documents',
-                s2_back: '← Step 1: Facility Info',
+                s2_back: '← Step 2: AI Scoping',
                 s2_next: 'Parse Documents & Build Survey',
-                s3_kicker: 'Step 3 / 4 · Review & Edit Survey Excel',
+                s3_kicker: 'Step 4 / 5 · Review Survey Excel',
                 s3_heading: 'Review & edit directly in the survey workbook',
-                s3_desc: 'Inspect extracted data per Excel sheet; edit or fill blank cells and save directly to <span class="font-mono text-[#183026]">.xlsx</span>.',
                 s3_evidence_title: 'Uploaded documents',
                 tab_info: 'General Info',
                 tab_11: '1.1 Stationary',
@@ -3509,7 +3692,7 @@
                 kpi_rel_sub: 'Internal index',
                 chart_monthly: 'Monthly Emissions',
                 chart_share: 'Scope Share',
-                dl_heading: '4. Download Deliverables & Reports',
+                dl_heading: 'Download Deliverables & Reports',
                 dl_draft_note: 'Draft — verify before official submission',
                 dl_survey: 'Survey Workbook',
                 dl_workbook: 'Inventory Workbook',
@@ -3524,15 +3707,16 @@
                 th_evidence: 'Evidence',
                 th_conf: 'Confidence',
                 back_step1: '← Step 1: Info',
-                back_step2: '← Step 2: Evidence',
-                back_step3: '← Step 3: Review',
+                back_step3_upload: '← Step 3: Evidence',
+                back_step4: '← Step 4: Review',
                 s4_reset: 'Start New Calculation',
-                titles: ['Facility Info', 'Upload Evidence', 'Review Survey Sheet', 'Results & Reports'],
+                titles: ['Facility Info', 'AI Scoping', 'Upload Evidence', 'Review Survey Sheet', 'Results & Reports'],
                 hints: [
-                    'Start with facility info. Then upload documents and EcoStream will auto-fill the survey sheet for review.',
-                    'Drag & drop EVN electricity bills and fuel logs (text PDF, Excel, Word, CSV). Missing data stays blank.',
-                    'Inspect each sheet and fill in missing numbers. Blank cells are not treated as zero.',
-                    'View monthly Scope 1/2 emissions and download the survey sheet, inventory workbook, and draft Word report.',
+                    'Enter basic facility information to begin.',
+                    'Select sector & equipment for an AI document checklist (optional).',
+                    'Check missing data items and upload your evidence files.',
+                    'Inspect sheets, fill missing numbers, and approve AI cells.',
+                    'View Scope 1/2 emissions and download 3 report files.',
                 ],
             },
         };
@@ -3583,9 +3767,9 @@
                     }
                 }
             });
-            byId('topbarStep').textContent = `${dict.step_label} ${currentFlowStep} / 4`;
-            byId('topbarTitle').textContent = dict.titles[currentFlowStep - 1];
-            byId('heroHint').textContent = dict.hints[currentFlowStep - 1];
+            byId('topbarStep').textContent = `${dict.step_label} ${currentFlowStep} / 5`;
+            byId('topbarTitle').textContent = dict.titles[currentFlowStep - 1] || '';
+            byId('heroHint').textContent = dict.hints[currentFlowStep - 1] || '';
             updateTopbarFacility();
             if (aiStatus !== null) syncAiUi();
             updateSettingsButtons();
@@ -3607,7 +3791,7 @@
             const info = [
                 'App: EcoStream Web / Desktop',
                 `URL: ${window.location.href}`,
-                `Step: ${currentFlowStep}/4`,
+                `Step: ${currentFlowStep}/5`,
                 `Theme: ${currentTheme}`,
                 `Language: ${currentLang}`,
                 `UserAgent: ${navigator.userAgent}`,
@@ -3621,10 +3805,274 @@
 
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
+                closeModal('guideModal');
                 closeModal('settingsModal');
                 closeModal('supportModal');
             }
         });
+
+        // ── Feature 5: AI Scoping Wizard (Bước 0) ──────────────────────────
+        let latestScopingResult = null;
+        const SECTOR_LABELS = {
+            TEXTILE_DYEING: 'Sợi, dệt, nhuộm, may mặc',
+            PLASTICS_RUBBER: 'Nhựa, bao bì, cao su',
+            FOOD_BEVERAGE: 'Thực phẩm, đồ uống, chế biến nông sản',
+            OTHER: 'Sản xuất công nghiệp (Công Thương)',
+        };
+        const SECTOR_QUESTIONS = {
+            TEXTILE_DYEING: [
+                { key: 'has_dyeing_finishing', label: 'Có công đoạn nhuộm / hoàn tất / giặt mài không?', placeholder: 'VD: Có nhuộm vải, 2 máy nhuộm áp lực' },
+                { key: 'steam_source', label: 'Nguồn hơi chính của xưởng?', placeholder: 'VD: Lò hơi đốt sinh khối / Mua hơi KCN' },
+            ],
+            PLASTICS_RUBBER: [
+                { key: 'process_type', label: 'Công nghệ sản xuất chính?', placeholder: 'VD: Ép phun, thổi màng, đùn ống, lưu hóa' },
+                { key: 'chiller_cooling', label: 'Hệ thống Chiller làm mát khuôn dùng gas gì?', placeholder: 'VD: 2 Chiller dùng gas R410A / R134a' },
+            ],
+            FOOD_BEVERAGE: [
+                { key: 'cold_storage', label: 'Hệ thống kho lạnh / cấp đông sâu?', placeholder: 'VD: 2 kho cấp đông dùng gas R404A / NH3' },
+                { key: 'fermentation_ww', label: 'Có lên men hoặc xử lý nước thải kỵ khí?', placeholder: 'VD: Trạm xử lý kỵ khí công suất 200 m3/ngày' },
+            ],
+            OTHER: [
+                { key: 'main_process', label: 'Công đoạn tiêu thụ năng lượng lớn nhất?', placeholder: 'VD: Lò nung, dây chuyền gia công cơ khí...' },
+            ],
+        };
+
+        function toggleStationaryFuels() {
+            const row = byId('wizFuelsRow');
+            if (row) row.classList.toggle('hidden', !byId('wizStationary').checked);
+        }
+
+        function renderSectorDetailsBox() {
+            const sector = byId('wizSectorCode')?.value || 'TEXTILE_DYEING';
+            const mount = byId('wizSectorDetailsFields');
+            if (!mount) return;
+            const qs = SECTOR_QUESTIONS[sector] || SECTOR_QUESTIONS.OTHER;
+            mount.innerHTML = qs.map(q => `
+                <div>
+                    <label class="block text-xs font-medium text-[#2c4a3c] mb-1">${escapeHtml(q.label)}</label>
+                    <input type="text" data-sector-key="${escapeHtml(q.key)}" placeholder="${escapeHtml(q.placeholder)}" class="wiz-sector-input w-full text-xs px-3 py-2 border border-[#cce5c0] rounded-lg outline-hidden bg-white">
+                </div>
+            `).join('');
+        }
+
+        function fillScopingDemo(sector) {
+            byId('wizSectorCode').value = sector;
+            renderSectorDetailsBox();
+            byId('wizIn2441').checked = true;
+            if (sector === 'TEXTILE_DYEING') {
+                byId('wizFacilityName').value = 'Công ty TNHH Dệt Nhuộm Minh Phát';
+                byId('wizFreeDesc').value = 'Xưởng dệt nhuộm vải xuất khẩu, có 1 lò hơi đốt củi/viên nén gỗ, mua thêm hơi bão hòa KCN, 2 xe nâng dầu DO và trạm xử lý nước thải nhuộm.';
+                byId('wizStationary').checked = true;
+                byId('wizStationaryFuels').value = 'viên nén sinh khối, dầu DO';
+                byId('wizMobile').checked = true;
+                byId('wizSteam').checked = true;
+                byId('wizSolar').checked = false;
+                byId('wizRefrigerants').checked = false;
+                byId('wizWastewater').checked = true;
+            } else if (sector === 'PLASTICS_RUBBER') {
+                byId('wizFacilityName').value = 'Nhà máy Nhựa Bao Bì An Hòa';
+                byId('wizFreeDesc').value = 'Nhà máy ép phun và thổi màng PE/PP, chạy 3 ca dùng điện EVN công suất lớn, có 2 Chiller làm mát khuôn dùng gas R410A và máy phát dự phòng DO.';
+                byId('wizStationary').checked = true;
+                byId('wizStationaryFuels').value = 'dầu DO';
+                byId('wizMobile').checked = true;
+                byId('wizSteam').checked = false;
+                byId('wizSolar').checked = true;
+                byId('wizRefrigerants').checked = true;
+                byId('wizWastewater').checked = false;
+            } else {
+                byId('wizFacilityName').value = 'Nhà máy Chế biến Thực phẩm Đông lạnh Hoàng Gia';
+                byId('wizFreeDesc').value = 'Chế biến thủy sản đông lạnh xuất khẩu, có 3 kho lạnh cấp đông sâu dùng gas R404A, lò hơi đốt gas LPG và trạm xử lý nước thải kỵ khí nội bộ.';
+                byId('wizStationary').checked = true;
+                byId('wizStationaryFuels').value = 'gas LPG, dầu DO';
+                byId('wizMobile').checked = true;
+                byId('wizSteam').checked = false;
+                byId('wizSolar').checked = false;
+                byId('wizRefrigerants').checked = true;
+                byId('wizWastewater').checked = true;
+            }
+            toggleStationaryFuels();
+        }
+
+        async function runScopingWizardForm(e) {
+            e.preventDefault();
+            const btn = byId('btnRunScoping');
+            const status = byId('wizStatusMsg');
+            const sectorDetails = {};
+            document.querySelectorAll('.wiz-sector-input').forEach(inp => {
+                const val = inp.value.trim();
+                if (val) sectorDetails[inp.dataset.sectorKey] = val;
+            });
+            const fuels = (byId('wizStationaryFuels').value || '').split(',').map(s => s.trim()).filter(Boolean);
+            const payload = {
+                facility_name: byId('wizFacilityName').value.trim(),
+                is_in_2441_list: byId('wizIn2441').checked,
+                sector_code: byId('wizSectorCode').value,
+                free_description: byId('wizFreeDesc').value.trim(),
+                has_stationary_combustion: byId('wizStationary').checked,
+                stationary_fuels: byId('wizStationary').checked ? fuels : [],
+                has_mobile_combustion: byId('wizMobile').checked,
+                has_purchased_steam: byId('wizSteam').checked,
+                has_rooftop_solar: byId('wizSolar').checked,
+                has_refrigerants: byId('wizRefrigerants').checked,
+                has_onsite_wastewater: byId('wizWastewater').checked,
+                sector_details: sectorDetails,
+            };
+            btn.disabled = true;
+            status.textContent = 'Đang phân tích nguồn phát thải & lập checklist phòng ban...';
+            try {
+                const data = await readApiResponse(await fetch('/api/ai/scoping-wizard', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                }));
+                latestScopingResult = data.result;
+                missingDataManualOverrides = {};
+                renderScopingResult(data.result, data.mode, data.meta);
+                status.textContent = 'Đã lập xong định hướng & checklist. Bấm Áp dụng để sang Bước 3.';
+            } catch (err) {
+                status.textContent = 'Lỗi: ' + err.message;
+                alert('Không thể chạy AI Scoping Wizard: ' + err.message);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function renderScopingResult(res, mode, meta) {
+            const box = byId('wizResultBox');
+            box.classList.remove('hidden');
+            byId('wizLegalBanner').textContent = `Tiêu chuẩn: ${res.technical_standard} · Mẫu: ${res.report_template} · Hạn nộp: ${res.deadline}`;
+            byId('wizModeBadge').textContent = mode === 'ai' ? `✨ AI đề xuất (${meta?.provider || 'LLM'})` : '⚙️ Quy tắc chuẩn (Fallback)';
+
+            const notesBox = byId('wizConfidenceNotes');
+            const notes = res.ai_confidence_notes || [];
+            notesBox.classList.toggle('hidden', notes.length === 0);
+            notesBox.innerHTML = notes.length
+                ? '<strong>Lưu ý cần xác nhận:</strong><ul class="list-disc pl-5 mt-1 space-y-0.5">' + notes.map(n => `<li>${escapeHtml(n)}</li>`).join('') + '</ul>'
+                : '';
+
+            const tbody = byId('wizSourcesBody');
+            tbody.innerHTML = (res.detected_sources || []).map(src => `
+                <tr class="hover:bg-[#f5f9f4]">
+                    <td class="p-2 text-center"><input type="checkbox" checked></td>
+                    <td class="p-2">
+                        <div class="font-semibold text-[#091710]">${escapeHtml(src.label_vi)}</div>
+                        ${src.technical_note ? `<div class="text-[11px] text-[#6a8978]">${escapeHtml(src.technical_note)}</div>` : ''}
+                    </td>
+                    <td class="p-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-[#edf5e9] text-[#235f3a] font-semibold">${escapeHtml(src.scope)}</span></td>
+                    <td class="p-2 font-mono whitespace-nowrap">Sheet ${escapeHtml(src.survey_sheet)}</td>
+                    <td class="p-2 font-mono text-[11px]">${src.suggested_factor_id === 'custom_pending' ? '<span class="text-amber-700">custom_pending</span>' : escapeHtml(src.suggested_factor_id)}</td>
+                    <td class="p-2 font-mono">${escapeHtml(src.expected_unit || '—')}</td>
+                </tr>
+            `).join('');
+
+            const grid = byId('wizChecklistsGrid');
+            grid.innerHTML = (res.department_checklists || []).map(dept => `
+                <div class="rounded-xl border border-[#e2f0db] bg-white p-3.5 space-y-2">
+                    <div class="text-xs font-bold text-[#235f3a]">📂 ${escapeHtml(dept.department)}</div>
+                    <ul class="space-y-2 text-xs">
+                        ${(dept.items || []).map(item => `
+                            <li class="border-t border-[#e2f0db] pt-2 first:border-t-0 first:pt-0">
+                                <div class="font-semibold text-[#091710]">${escapeHtml(item.document_name)}</div>
+                                <div class="text-[11px] text-[#6a8978] mt-0.5"><b>Nếu thiếu dữ liệu:</b> ${escapeHtml(item.if_missing_guide)}</div>
+                            </li>
+                        `).join('')}
+                    </ul>
+                </div>
+            `).join('');
+
+            const cfg = res.excel_template_config || {};
+            byId('wizExcelSummary').innerHTML = `
+                <div><b>3. Cấu hình rút gọn file khảo sát (Bang_khao_sat_da_dien.xlsx):</b></div>
+                <div>• <b>Các sheet cần điền (${(cfg.enabled_tabs || []).length}):</b> <span class="font-mono">${escapeHtml((cfg.enabled_tabs || []).join(', '))}</span></div>
+                <div>• <b>Các sheet được ẩn để tránh rối (${(cfg.hidden_tabs || []).length}):</b> <span class="font-mono text-[#6a8978]">${escapeHtml((cfg.hidden_tabs || []).join(', '))}</span></div>
+            `;
+            box.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function applyScopingToStep3() {
+            const facName = (byId('wizFacilityName')?.value || '').trim();
+            const sector = byId('wizSectorCode')?.value || 'OTHER';
+            if (facName && byId('locationInput') && !byId('locationInput').value.trim()) byId('locationInput').value = facName;
+            if (byId('industrySectorInput') && !byId('industrySectorInput').value.trim()) byId('industrySectorInput').value = SECTOR_LABELS[sector] || '';
+            saveFacilityDraft();
+            updateTopbarFacility();
+            showStep(3);
+        }
+
+        // ── Step 3: Missing Data Check ────────────────────────────────────
+        let missingDataManualOverrides = {};
+        const DEFAULT_REQUIRED_DOCS = [
+            { key: 'evn', department: 'Kế toán / Kỹ thuật', document_name: 'Hóa đơn điện EVN (12 tháng)', if_missing_guide: 'Tải lại từ cổng CSKH EVN theo mã khách hàng.', regex: /evn|dien|điện|electric|kwh|power/i },
+            { key: 'stationary', department: 'Kỹ thuật / Lò hơi', document_name: 'Hóa đơn / bảng kê nhiên liệu đốt cố định (DO, than, LPG, sinh khối)', if_missing_guide: 'Xuất sổ nhập-xuất-tồn kho nhiên liệu hoặc phiếu mua hàng.', regex: /do|diesel|than|coal|lpg|gas|cui|biomass|lo_hoi|boiler|stationary|1\.1|nhien_lieu|fuel/i },
+            { key: 'mobile', department: 'Hành chính / Kho vận', document_name: 'Chứng từ nhiên liệu đốt di động (xe nâng, xe tải công ty)', if_missing_guide: 'Tổng hợp hóa đơn đổ xăng/dầu nội bộ theo tháng.', regex: /xang|petrol|xe|fleet|mobile|1\.2|forklift|diesel|fuel/i },
+        ];
+
+        function buildRequiredDocsList() {
+            if (latestScopingResult && Array.isArray(latestScopingResult.department_checklists) && latestScopingResult.department_checklists.length) {
+                const out = [];
+                latestScopingResult.department_checklists.forEach((dept, di) => {
+                    (dept.items || []).forEach((item, ii) => {
+                        const text = `${item.document_name || ''} ${dept.department || ''}`.toLowerCase();
+                        let regex = /\.(pdf|xlsx|csv|docx|png|jpe?g|heic)$/i;
+                        if (/điện|evn|kwh/.test(text)) regex = /evn|dien|điện|electric|kwh|power|2\.1/i;
+                        else if (/hơi|steam/.test(text)) regex = /hoi|hơi|steam|2\.2/i;
+                        else if (/lạnh|chiller|gas lạnh|r410|r404|r32|r134/.test(text)) regex = /lanh|chiller|gas|r410|r404|r32|r134|refrig|1\.4/i;
+                        else if (/nước thải|xlnt|cod|bod/.test(text)) regex = /nuoc|thai|xlnt|wastewater|cod|bod|1\.4/i;
+                        else if (/mặt trời|solar/.test(text)) regex = /solar|mat_troi|dien|2\.1/i;
+                        else if (/xe|di động|xăng/.test(text)) regex = /xang|petrol|xe|mobile|fleet|1\.2|do|diesel|fuel/i;
+                        else if (/lò hơi|than|dầu|củi|sinh khối|lpg|nhiên liệu/.test(text)) regex = /do|diesel|than|coal|lpg|gas|cui|biomass|boiler|fuel|nhien_lieu|1\.1/i;
+                        out.push({
+                            key: `sc_${di}_${ii}`,
+                            department: dept.department || '',
+                            document_name: item.document_name || '',
+                            if_missing_guide: item.if_missing_guide || '',
+                            regex,
+                        });
+                    });
+                });
+                if (out.length) return out;
+            }
+            return DEFAULT_REQUIRED_DOCS;
+        }
+
+        function toggleMissingDataManual(key, checked) {
+            missingDataManualOverrides[key] = !!checked;
+            renderMissingDataCheck();
+        }
+
+        function renderMissingDataCheck() {
+            const list = byId('missingDataList');
+            const badge = byId('missingDataSummaryBadge');
+            if (!list || !badge) return;
+            const docs = buildRequiredDocsList();
+            let okCount = 0;
+            const rowsHtml = docs.map(item => {
+                const matchedFiles = selectedFiles.filter(f => item.regex.test(f.name));
+                const autoMatched = matchedFiles.length > 0;
+                const hasManual = Object.prototype.hasOwnProperty.call(missingDataManualOverrides, item.key);
+                const isDone = hasManual ? missingDataManualOverrides[item.key] : autoMatched;
+                if (isDone) okCount++;
+                const statusBadge = isDone
+                    ? `<span class="gap-pill ok">✓ ${autoMatched ? 'Khớp ' + matchedFiles.length + ' tệp' : 'Đã xác nhận'}</span>`
+                    : `<span class="gap-pill miss">Thiếu dữ liệu</span>`;
+                return `
+                    <div class="flex items-start justify-between gap-2.5 p-2.5 rounded-lg bg-white border border-[#e2f0db]">
+                        <label class="flex items-start gap-2 cursor-pointer flex-1 min-w-0">
+                            <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleMissingDataManual('${escapeHtml(item.key)}', this.checked)" class="mt-0.5">
+                            <div class="min-w-0">
+                                <div class="font-semibold text-[#091710]">${escapeHtml(item.document_name)} <span class="font-normal text-[#6a8978]">(${escapeHtml(item.department)})</span></div>
+                                ${!isDone && item.if_missing_guide ? `<div class="text-[11px] text-[#6a8978] mt-0.5">Gợi ý nếu thiếu: ${escapeHtml(item.if_missing_guide)}</div>` : ''}
+                            </div>
+                        </label>
+                        <div class="shrink-0">${statusBadge}</div>
+                    </div>
+                `;
+            }).join('');
+            list.innerHTML = rowsHtml;
+            const missing = docs.length - okCount;
+            badge.className = missing === 0 ? 'gap-pill ok' : 'gap-pill miss';
+            badge.textContent = missing === 0 ? `✓ Đủ ${docs.length}/${docs.length} mục` : `Còn thiếu ${missing}/${docs.length} mục`;
+        }
 
         setTheme(currentTheme);
         setLanguage(currentLang);
