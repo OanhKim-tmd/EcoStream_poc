@@ -598,9 +598,9 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <span id="topbarFacility" class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-[#d4e7d6] text-xs font-medium text-[#315b43] max-w-[280px] truncate">Chưa có cơ sở</span>
-                <span id="aiChip" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e5f2e5] text-[11px] font-semibold text-[#2f7a4a]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#4b9b60]"></span><span id="aiChipText">AI: …</span>
-                </span>
+                <button type="button" id="aiChip" onclick="toggleAiMode()" aria-pressed="false" title="Bật / tắt chế độ AI" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e5f2e5] border border-transparent hover:border-[#7dd3fc] text-[11px] font-semibold text-[#2f7a4a] transition cursor-pointer">
+                    <span id="aiChipDot" class="w-2 h-2 rounded-full bg-[#4b9b60] transition"></span><span id="aiChipText">AI: …</span>
+                </button>
                 <button type="button" onclick="openModal('settingsModal')" title="Cài đặt / Settings" aria-label="Cài đặt" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-[#d4e7d6] text-xs hover:bg-[#edf5e9] transition cursor-pointer">⚙️</button>
                 <button type="button" onclick="openModal('supportModal')" title="Hỗ trợ / Support" aria-label="Hỗ trợ" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-full bg-white border border-[#d4e7d6] text-xs hover:bg-[#edf5e9] transition cursor-pointer">💬</button>
             </div>
@@ -1402,6 +1402,25 @@
                             <span>English</span>
                         </button>
                     </div>
+                </div>
+
+                <!-- AI Mode -->
+                <div class="space-y-2">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-[#4b8059]"
+                        data-i18n="settings_ai_label">Chế độ AI (AI Mode)</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" id="btnAiModeOn" onclick="setAiMode(true)"
+                            class="p-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                            <span aria-hidden="true">✨</span>
+                            <span data-i18n="ai_on">Bật AI</span>
+                        </button>
+                        <button type="button" id="btnAiModeOff" onclick="setAiMode(false)"
+                            class="p-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
+                            <span aria-hidden="true">⏸️</span>
+                            <span data-i18n="ai_off">Tắt AI</span>
+                        </button>
+                    </div>
+                    <p id="settingsAiHint" class="text-[11px] text-[#6a8978]"></p>
                 </div>
             </div>
 
@@ -2683,10 +2702,67 @@
             await loadAiStatus();
         }
 
-        function setAiChip(text, on) {
+        function setAiChip(text, on, clickable = true) {
+            const chip = byId('aiChip');
+            const dot = byId('aiChipDot');
             byId('aiChipText').textContent = text;
-            byId('aiChip').style.background = on ? '#e0f2fe' : '#e5f2e5';
-            byId('aiChip').style.color = on ? '#075985' : '#2f7a4a';
+            chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+            chip.style.background = on ? '#e0f2fe' : '#e5f2e5';
+            chip.style.color = on ? '#075985' : '#426451';
+            chip.style.opacity = clickable ? '1' : '0.7';
+            if (dot) dot.style.background = on ? '#0284c7' : '#94a3b8';
+        }
+
+        function syncAiUi() {
+            const available = !!(aiStatus && aiStatus.available);
+            const on = available && byId('useAiToggle').checked;
+            const isEn = currentLang === 'en';
+            const chip = byId('aiChip');
+            const hint = byId('settingsAiHint');
+            if (!available) {
+                setAiChip(isEn ? 'AI: off' : 'AI: tắt', false, false);
+                chip.title = isEn ? 'AI is not configured on the server (.env)' : 'AI chưa được bật/cấu hình trên máy chủ (.env)';
+                byId('sideAiStatus').textContent = isEn
+                    ? 'AI: unavailable. Core inventory still works; scanned PDFs/photos require manual entry.'
+                    : 'AI: đang tắt trên máy chủ. Mọi tính năng kiểm kê vẫn hoạt động; PDF scan/ảnh cần nhập tay.';
+                if (hint) hint.textContent = isEn ? 'Configure AI_ENABLED=true and an API key in .env to enable.' : 'Cấu hình AI_ENABLED=true và API key trong .env để kích hoạt.';
+            } else {
+                const tier = aiStatus.free_tier ? ' (Free Tier)' : '';
+                const rem = aiStatus.remaining_today != null ? (isEn ? ` · ${aiStatus.remaining_today} left today` : ` · còn ${aiStatus.remaining_today} lượt hôm nay`) : '';
+                if (on) {
+                    setAiChip(isEn ? `AI: On${tier}` : `AI: Bật${tier}`, true, true);
+                    chip.title = isEn ? 'Click to turn off AI mode' : 'Bấm để tắt chế độ AI';
+                    byId('sideAiStatus').textContent = (isEn ? `AI: On${tier}` : `AI: đang bật${tier}`) + rem + '.';
+                } else {
+                    setAiChip(isEn ? 'AI: Off' : 'AI: Đang tắt', false, true);
+                    chip.title = isEn ? 'Click to turn on AI mode' : 'Bấm để bật chế độ AI';
+                    byId('sideAiStatus').textContent = isEn
+                        ? 'AI: turned off for this session. Click the AI button above to re-enable.'
+                        : 'AI: đã tắt cho lượt này. Bấm nút AI ở góc trên để bật lại.';
+                }
+                if (hint) hint.textContent = (isEn ? `Server ready${tier}` : `Máy chủ sẵn sàng${tier}`) + rem;
+            }
+            byId('aiConsentRow').classList.toggle('hidden', !on);
+            if (!on) byId('aiConsent').checked = false;
+            updateSettingsButtons();
+        }
+
+        function setAiMode(enabled) {
+            if (!aiStatus || !aiStatus.available) {
+                alert(currentLang === 'en'
+                    ? 'AI is not enabled on the server yet. Set AI_ENABLED=true and an API key in .env, then restart the server.'
+                    : 'AI chưa được bật trên máy chủ. Hãy đặt AI_ENABLED=true kèm API key trong file .env rồi khởi động lại server.');
+                return;
+            }
+            aiToggleTouched = true;
+            byId('useAiToggle').checked = !!enabled;
+            try { localStorage.setItem('ecostream_ai_mode', enabled ? 'on' : 'off'); } catch (_) {}
+            syncAiUi();
+        }
+
+        function toggleAiMode() {
+            if (!aiStatus || !aiStatus.available) { setAiMode(true); return; }
+            setAiMode(!byId('useAiToggle').checked);
         }
 
         async function loadAiStatus() {
@@ -2696,30 +2772,30 @@
             const box = byId('aiOptionsBox');
             if (!aiStatus || !aiStatus.available) {
                 box.classList.add('hidden');
-                setAiChip('AI: tắt', false);
-                byId('sideAiStatus').textContent = 'AI: đang tắt. Mọi tính năng kiểm kê vẫn hoạt động; PDF scan/ảnh cần nhập tay.';
+                syncAiUi();
                 return;
             }
             box.classList.remove('hidden');
-            const tier = aiStatus.free_tier ? ' (Free Tier)' : '';
-            setAiChip(`AI: sẵn sàng${tier}`, true);
-            byId('sideAiStatus').textContent = `AI: sẵn sàng${tier}${aiStatus.remaining_today != null ? ` · còn ${aiStatus.remaining_today} lượt hôm nay` : ''}.`;
             byId('aiConsentText').textContent = aiStatus.consent_text || '';
             const banner = byId('freeTierBanner');
             banner.textContent = aiStatus.free_tier_notice ? '⚠️ ' + aiStatus.free_tier_notice : '';
             banner.classList.toggle('hidden', !aiStatus.free_tier_notice);
-            if (!aiToggleTouched) byId('useAiToggle').checked = aiStatus.default_on !== false;
-            onAiToggle();
+            if (!aiToggleTouched) {
+                const saved = localStorage.getItem('ecostream_ai_mode');
+                byId('useAiToggle').checked = saved === 'off' ? false : saved === 'on' ? true : (aiStatus.default_on !== false);
+            }
+            syncAiUi();
         }
 
         function aiIsOnForRun() { return !!(aiStatus && aiStatus.available && byId('useAiToggle').checked); }
 
         let aiToggleTouched = false;
         function onAiToggle(fromUser) {
-            if (fromUser) aiToggleTouched = true;
-            const on = byId('useAiToggle').checked;
-            byId('aiConsentRow').classList.toggle('hidden', !on);
-            if (!on) byId('aiConsent').checked = false;
+            if (fromUser) {
+                aiToggleTouched = true;
+                try { localStorage.setItem('ecostream_ai_mode', byId('useAiToggle').checked ? 'on' : 'off'); } catch (_) {}
+            }
+            syncAiUi();
         }
 
         function startAiJobPolling(runId) {
@@ -3237,6 +3313,9 @@
                 theme_light: 'Sáng',
                 theme_dark: 'Tối',
                 settings_lang_label: 'Ngôn ngữ (Language)',
+                settings_ai_label: 'Chế độ AI (AI Mode)',
+                ai_on: 'Bật AI',
+                ai_off: 'Tắt AI',
                 btn_done: 'Xong',
                 support_title: 'Hỗ trợ & Báo lỗi',
                 support_desc: 'Gặp sự cố khi nạp chứng từ, xuất Excel hoặc chạy ứng dụng? Liên hệ trực tiếp với đội ngũ EcoStream qua các kênh bên dưới.',
@@ -3358,6 +3437,9 @@
                 theme_light: 'Light',
                 theme_dark: 'Dark',
                 settings_lang_label: 'Language',
+                settings_ai_label: 'AI Mode',
+                ai_on: 'AI On',
+                ai_off: 'AI Off',
                 btn_done: 'Done',
                 support_title: 'Support & Bug Report',
                 support_desc: 'Having trouble uploading documents, exporting Excel, or running the app? Reach out to the EcoStream team below.',
@@ -3458,14 +3540,19 @@
         function updateSettingsButtons() {
             const activeCls = 'border-[#2f7a4a] bg-[#e8f4e8] text-[#173f2f]';
             const idleCls = 'border-[#d4e7d6] bg-white text-[#426451] hover:bg-[#f5f9f4]';
-            const applyPair = (idA, idB, isA) => {
+            const applyPair = (idA, idB, isA, disabled = false) => {
                 const a = byId(idA), b = byId(idB);
                 if (!a || !b) return;
-                a.className = `p-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${isA ? activeCls : idleCls}`;
-                b.className = `p-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer ${!isA ? activeCls : idleCls}`;
+                a.disabled = disabled;
+                b.disabled = disabled;
+                const disCls = disabled ? ' opacity-50 cursor-not-allowed' : ' cursor-pointer';
+                a.className = `p-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition${disCls} ${isA ? activeCls : idleCls}`;
+                b.className = `p-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition${disCls} ${!isA ? activeCls : idleCls}`;
             };
             applyPair('btnThemeLight', 'btnThemeDark', currentTheme === 'light');
             applyPair('btnLangVi', 'btnLangEn', currentLang === 'vi');
+            const aiAvailable = !!(aiStatus && aiStatus.available);
+            applyPair('btnAiModeOn', 'btnAiModeOff', aiIsOnForRun(), !aiAvailable);
         }
 
         function setTheme(theme) {
@@ -3500,6 +3587,7 @@
             byId('topbarTitle').textContent = dict.titles[currentFlowStep - 1];
             byId('heroHint').textContent = dict.hints[currentFlowStep - 1];
             updateTopbarFacility();
+            if (aiStatus !== null) syncAiUi();
             updateSettingsButtons();
         }
 

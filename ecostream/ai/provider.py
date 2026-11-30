@@ -65,7 +65,7 @@ class CallMeta:
 class CircuitBreaker:
     """After ``threshold`` consecutive failures, skip a provider for ``cooldown`` seconds."""
 
-    def __init__(self, threshold: int = 3, cooldown: float = 300.0):
+    def __init__(self, threshold: int = 3, cooldown: float = 60.0):
         self.threshold, self.cooldown = threshold, cooldown
         self._failures: dict[str, int] = {}
         self._open_until: dict[str, float] = {}
@@ -201,11 +201,18 @@ class AIProvider:
         }
         try:
             response = httpx.post(GEMINI_URL.format(model=model), json=body, timeout=cfg.request_timeout_seconds,
-                                  headers={"x-goog-api-key": cfg.gemini_api_key})
+                                  headers={"x-goog-api-key": cfg.gemini_api_key, "User-Agent": "EcoStream/0.3"})
         except httpx.HTTPError as exc:
             raise BackendError(f"Gemini không phản hồi: {type(exc).__name__}") from exc
         if response.status_code != 200:
-            raise BackendError(f"Gemini trả về HTTP {response.status_code}",
+            detail = ""
+            try:
+                msg = (response.json().get("error") or {}).get("message")
+                if msg:
+                    detail = f" ({str(msg)[:120]})"
+            except Exception:
+                pass
+            raise BackendError(f"Gemini trả về HTTP {response.status_code}{detail}",
                                retryable=response.status_code in (408, 429) or response.status_code >= 500)
         try:
             data = response.json()
@@ -221,11 +228,18 @@ class AIProvider:
                 "messages": [{"role": "system", "content": system_full}, {"role": "user", "content": prompt}]}
         try:
             response = httpx.post(GROQ_URL, json=body, timeout=cfg.request_timeout_seconds,
-                                  headers={"Authorization": f"Bearer {cfg.groq_api_key}"})
+                                  headers={"Authorization": f"Bearer {cfg.groq_api_key}", "User-Agent": "EcoStream/0.3"})
         except httpx.HTTPError as exc:
             raise BackendError(f"Groq không phản hồi: {type(exc).__name__}") from exc
         if response.status_code != 200:
-            raise BackendError(f"Groq trả về HTTP {response.status_code}",
+            detail = ""
+            try:
+                msg = (response.json().get("error") or {}).get("message")
+                if msg:
+                    detail = f" ({str(msg)[:120]})"
+            except Exception:
+                pass
+            raise BackendError(f"Groq trả về HTTP {response.status_code}{detail}",
                                retryable=response.status_code in (408, 429) or response.status_code >= 500)
         try:
             return response.json()["choices"][0]["message"]["content"]
@@ -238,7 +252,9 @@ class AIProvider:
             if provider == "gemini" and cfg.gemini_api_key:
                 if tier == "vision":
                     return [cfg.vision_model, cfg.vision_fallback_model]
-                return [cfg.report_model if tier == "report" else cfg.fast_model]
+                if tier == "report":
+                    return [cfg.report_model, cfg.fast_model]
+                return [cfg.fast_model]
             if provider == "groq" and cfg.groq_api_key and not needs_vision:
                 return [cfg.groq_report_model if tier == "report" else cfg.groq_fast_model]
             return []
@@ -287,15 +303,28 @@ class AIProvider:
             if self.breaker.is_open(provider):
                 errors.append(f"{provider}: tạm ngắt do lỗi liên tiếp")
                 continue
-            self._throttle(cfg)
-            try:
-                text = self._call_backend(provider, model, system, prompt, schema, attachments, cfg)
-                obj = response_model.model_validate_json(_strip_fences(text))
-            except BackendError as exc:
-                if exc.retryable:
+            last_err: Optional[BackendError] = None
+            text: Optional[str] = None
+            for attempt in range(2):
+                self._throttle(cfg)
+                try:
+                    text = self._call_backend(provider, model, system, prompt, schema, attachments, cfg)
+                    last_err = None
+                    break
+                except BackendError as exc:
+                    last_err = exc
+                    if exc.retryable and attempt == 0:
+                        if cfg.min_interval_seconds > 0:
+                            time.sleep(min(2.0, cfg.min_interval_seconds))
+                        continue
+                    break
+            if last_err is not None or text is None:
+                if last_err and last_err.retryable:
                     self.breaker.failure(provider)
-                errors.append(f"{provider}/{model}: {exc}")
+                errors.append(f"{provider}/{model}: {last_err}")
                 continue
+            try:
+                obj = response_model.model_validate_json(_strip_fences(text))
             except (ValidationError, ValueError) as exc:
                 errors.append(f"{provider}/{model}: JSON không đúng schema ({type(exc).__name__})")
                 continue
