@@ -9,7 +9,7 @@
 Luồng khảo sát chính:
 
 1. **Bước 1 — Thông tin cơ sở:** Khai báo tên cơ sở, năm kiểm kê, doanh nghiệp chủ quản và thông tin liên hệ.
-2. **Bước 2 — Tư vấn AI (Scoping):** Chọn nhóm ngành và thiết bị phát thải để nhận checklist chứng từ theo phòng ban (có thể bỏ qua).
+2. **Bước 2 — Nguồn phát thải:** Chọn nhóm ngành và thiết bị phát thải để nhận checklist chứng từ theo phòng ban (có thể bỏ qua).
 3. **Bước 3 — Nạp chứng từ:** Đối chiếu danh sách dữ liệu còn thiếu, tải chứng từ lên giao diện web để trích xuất bản nháp.
 4. **Bước 4 — Rà soát biểu Excel:** Kiểm tra, bổ sung hoặc sửa trực tiếp các ô trong biểu khảo sát và duyệt các ô do AI đề xuất.
 5. **Bước 5 — Kết quả & báo cáo:** Tính phát thải Scope 1/2, xem biểu đồ và tải xuống biểu khảo sát, workbook kiểm kê cùng báo cáo Word dự thảo.

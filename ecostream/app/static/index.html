@@ -561,7 +561,7 @@
                 </button>
                 <button type="button" id="stepBadge2" onclick="goToStepIfAllowed(2)" disabled class="step-nav">
                     <span class="step-num">2</span>
-                    <span class="truncate" data-i18n="step2_nav">Tư vấn AI (Scoping)</span>
+                    <span class="truncate" data-i18n="step2_nav">Nguồn phát thải</span>
                 </button>
                 <button type="button" id="stepBadge3" onclick="goToStepIfAllowed(3)" disabled class="step-nav">
                     <span class="step-num">3</span>
@@ -748,7 +748,7 @@
 
                 <div class="pt-1 flex justify-end">
                     <button type="submit" id="btnProceedUpload" class="w-full sm:w-auto px-6 py-2.5 rounded-lg text-sm font-semibold text-white gradient-brand transition inline-flex items-center justify-center gap-2 cursor-pointer">
-                        <span data-i18n="s1_next">Tiếp tục: Tư vấn AI (Scoping)</span>
+                        <span data-i18n="s1_next">Tiếp tục: Nguồn phát thải</span>
                         <span aria-hidden="true">→</span>
                     </button>
                 </div>
@@ -759,7 +759,7 @@
         <section id="sectionScopingWizard" class="hidden bg-white rounded-2xl border border-[#e2f0db] shadow-xs p-5 sm:p-7 space-y-5" aria-labelledby="scopingWizardTitle">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#e2f0db] pb-3.5">
                 <div>
-                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]">Bước 2 / 5 · Tư vấn AI (Scoping)</p>
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]">Bước 2 / 5 · Nguồn phát thải</p>
                     <h2 id="scopingWizardTitle" class="text-lg sm:text-xl font-bold text-[#091710] tracking-tight">
                         Xác định nguồn phát thải & Checklist chứng từ
                     </h2>
@@ -982,7 +982,7 @@
 
                 <div class="pt-1 flex flex-wrap items-center justify-between gap-3">
                     <button type="button" onclick="goToStepIfAllowed(2)" class="px-4 py-2.5 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition cursor-pointer" data-i18n="s2_back">
-                        ← Bước 2: Tư vấn AI
+                        ← Bước 2: Nguồn phát thải
                     </button>
                     <button type="submit" id="btnCalculate" class="w-full sm:w-auto px-6 py-2.5 rounded-lg text-sm font-semibold text-white gradient-brand transition inline-flex items-center justify-center gap-2 cursor-pointer">
                         <span data-i18n="s2_next">Đọc chứng từ & tạo biểu khảo sát</span>
@@ -1478,7 +1478,7 @@
                         </li>
                         <li class="flex gap-2.5">
                             <span class="w-5 h-5 rounded-md bg-[#2f7a4a] text-white font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
-                            <div><b>Tư vấn AI (Scoping):</b> Chọn nhóm ngành và tích các thiết bị phát thải đang vận hành (lò hơi, xe nâng, kho lạnh, hơi mua ngoài, trạm xử lý nước thải…). Bấm <b>Phân tích &amp; Lập Checklist</b> để nhận danh sách nguồn phát thải và chứng từ cần thu thập theo từng phòng ban, rồi bấm <b>Áp dụng &amp; Sang Bước 3</b> (hoặc bấm <b>Bỏ qua → Bước 3</b> nếu bạn đã chuẩn bị sẵn chứng từ).</div>
+                            <div><b>Nguồn phát thải:</b> Chọn nhóm ngành và tích các thiết bị phát thải đang vận hành (lò hơi, xe nâng, kho lạnh, hơi mua ngoài, trạm xử lý nước thải…). Bấm <b>Phân tích &amp; Lập Checklist</b> để nhận danh sách nguồn phát thải và chứng từ cần thu thập theo từng phòng ban, rồi bấm <b>Áp dụng &amp; Sang Bước 3</b> (hoặc bấm <b>Bỏ qua → Bước 3</b> nếu bạn đã chuẩn bị sẵn chứng từ).</div>
                         </li>
                         <li class="flex gap-2.5">
                             <span class="w-5 h-5 rounded-md bg-[#2f7a4a] text-white font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
@@ -1799,7 +1799,7 @@
             }
             const dict = typeof I18N !== 'undefined' ? I18N[currentLang] : {
                 step_label: 'Bước',
-                titles: ['Thông tin cơ sở', 'Tư vấn AI (Scoping)', 'Nạp chứng từ', 'Rà soát biểu Excel', 'Kết quả & báo cáo'],
+                titles: ['Thông tin cơ sở', 'Nguồn phát thải', 'Nạp chứng từ', 'Rà soát biểu Excel', 'Kết quả & báo cáo'],
                 hints: [
                     'Điền thông tin cơ sở để bắt đầu kiểm kê.',
                     'Chọn ngành & thiết bị để AI lập checklist chứng từ theo phòng ban (có thể bỏ qua).',
@@ -3481,7 +3481,7 @@
         const I18N = {
             vi: {
                 step1_nav: 'Thông tin cơ sở',
-                step2_nav: 'Tư vấn AI (Scoping)',
+                step2_nav: 'Nguồn phát thải',
                 step3_nav: 'Nạp chứng từ',
                 step4_nav: 'Rà soát biểu Excel',
                 step5_nav: 'Kết quả & báo cáo',
@@ -3540,14 +3540,14 @@
                 s1_status: 'Tình trạng hoạt động',
                 s1_start_year: 'Năm bắt đầu hoạt động',
                 s1_fac_rep: 'Đại diện cơ sở',
-                s1_next: 'Tiếp tục: Tư vấn AI (Scoping)',
+                s1_next: 'Tiếp tục: Nguồn phát thải',
                 s3_upload_kicker: 'Bước 3 / 5 · Nạp chứng từ',
                 s2_heading: 'Tải chứng từ để tạo biểu khảo sát',
                 s2_edit_info: 'Sửa thông tin',
                 s2_dropzone: 'Kéo thả tệp vào đây, hoặc <span class="text-[#235f3a] underline">chọn từ máy tính</span>',
                 s2_dropzone_sub: 'PDF, XLSX, CSV, DOCX, PNG/JPG/HEIC · Tối đa 100 tệp, 10 MB/tệp',
                 s2_selected_label: 'Chứng từ đã chọn',
-                s2_back: '← Bước 2: Tư vấn AI',
+                s2_back: '← Bước 2: Nguồn phát thải',
                 s2_next: 'Đọc chứng từ & tạo biểu khảo sát',
                 s3_kicker: 'Bước 4 / 5 · Rà soát biểu Excel',
                 s3_heading: 'Kiểm tra & chỉnh sửa trực tiếp trong biểu khảo sát',
@@ -3590,7 +3590,7 @@
                 back_step3_upload: '← Bước 3: Chứng từ',
                 back_step4: '← Bước 4: Rà soát',
                 s4_reset: 'Tính Toán Lượt Mới',
-                titles: ['Thông tin cơ sở', 'Tư vấn AI (Scoping)', 'Nạp chứng từ', 'Rà soát biểu Excel', 'Kết quả & báo cáo'],
+                titles: ['Thông tin cơ sở', 'Nguồn phát thải', 'Nạp chứng từ', 'Rà soát biểu Excel', 'Kết quả & báo cáo'],
                 hints: [
                     'Điền thông tin cơ sở để bắt đầu kiểm kê.',
                     'Chọn ngành & thiết bị để AI lập checklist chứng từ theo phòng ban (có thể bỏ qua).',
