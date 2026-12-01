@@ -1,608 +1,1312 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EcoStream — Demo Kiểm kê Khí nhà kính</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2f7a4a" />
+  <title>EcoStream — Demo 5 Bước Kiểm kê KNK</title>
+  <link rel="icon" type="image/svg+xml" href="static/favicon.svg" />
+  <style>
+    :root {
+      --forest: #2f7a4a;
+      --forest-deep: #1f5333;
+      --forest-mid: #4b9b60;
+      --leaf: #b9e5a2;
+      --leaf-soft: #dff0d9;
+      --canvas: #fbfdfb;
+      --surface: #ffffff;
+      --surface-soft: #f5f9f4;
+      --surface-tint: #edf5e9;
+      --hairline: #d4e7d6;
+      --hairline-soft: #e2f0db;
+      --ink: #091710;
+      --ink-2: #173126;
+      --body: #3d5d4b;
+      --muted: #698574;
 
-    <link rel="icon" type="image/svg+xml" href="static/favicon.svg">
-    <link rel="alternate icon" href="static/favicon.ico">
-    <link rel="apple-touch-icon" href="static/icon-192.png">
-    <link rel="stylesheet" href="static/vendor/app.css">
+      --ai-bg: #f0f9ff;
+      --ai-cell: #e0f2fe;
+      --ai-border: #7dd3fc;
+      --ai-ink: #075985;
+      --ai-dot: #0284c7;
 
-    <style>
-        :root {
-            --forest: #2f7a4a;
-            --forest-deep: #235f3a;
-            --forest-mid: #4b9b60;
-            --leaf: #b9e5a2;
-            --canvas: #fbfdfb;
-            --surface-soft: #eff7ef;
-            --hairline: #d4e7d6;
-            --hairline-soft: #e7f0e7;
-            --ink: #173126;
-            --body: #426451;
-            --muted: #698574;
-        }
-        body {
-            font-family: 'Inter', system-ui, sans-serif;
-            background-color: var(--canvas);
-            color: var(--ink);
-            min-height: 100vh;
-        }
-        .font-mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
-        .gradient-brand { background-color: var(--forest); }
-        .gradient-brand:hover { background-color: var(--forest-deep); }
+      --warn-cell: #fef9c3;
+      --warn-border: #facc15;
+      --warn-ink: #854d0e;
 
-        /* Sidebar step navigation */
-        .step-nav {
-            display: flex; align-items: center; gap: .75rem; flex-shrink: 0;
-            padding: .7rem 1rem; border-radius: 14px; text-align: left;
-            font-size: .875rem; font-weight: 600; color: #426451;
-            transition: background-color .15s, color .15s, box-shadow .15s;
-            cursor: pointer;
-        }
-        .step-nav:hover { background: #d8eadb; color: #123b2b; }
-        .step-num {
-            width: 1.6rem; height: 1.6rem; border-radius: 9px; flex-shrink: 0;
-            display: flex; align-items: center; justify-content: center;
-            font-size: .75rem; font-weight: 700; background: #d3e7d5; color: #315b43;
-        }
-        .step-nav.is-done .step-num { background: #b9e5a2; color: #174329; }
-        .step-nav.is-active { background: #fff; color: #174b32; box-shadow: 0 4px 14px rgba(26,77,47,.08); }
-        .step-nav.is-active .step-num { background: #2f7a4a; color: #fff; }
-        @media (min-width: 1024px) {
-            .step-nav { border-radius: 16px 0 0 16px; padding-right: 1.25rem; }
-            .step-nav.is-active { position: relative; }
-            .step-nav.is-active::before, .step-nav.is-active::after {
-                content: ""; position: absolute; right: 0; width: 18px; height: 18px; background: transparent;
-            }
-            .step-nav.is-active::before { top: -18px; border-bottom-right-radius: 18px; box-shadow: 6px 6px 0 6px #fbfdfb; }
-            .step-nav.is-active::after { bottom: -18px; border-top-right-radius: 18px; box-shadow: 6px -6px 0 6px #fbfdfb; }
-        }
-
-        /* Right-panel timeline */
-        .timeline-item { position: relative; padding-left: 1.1rem; cursor: pointer; }
-        .timeline-dot {
-            position: absolute; left: -7px; top: .9rem; width: 12px; height: 12px; border-radius: 999px;
-            background: #fff; border: 2px solid #cce5c0;
-        }
-        .timeline-card { border-radius: 14px; padding: .65rem .8rem; font-size: .8rem; color: #2c4a3c; background: #f5f9f4; }
-        .timeline-sub { font-size: .7rem; color: #6a8978; margin-top: .1rem; }
-        .timeline-item.is-done .timeline-dot { background: #b9e5a2; border-color: #4b9b60; }
-        .timeline-item.is-active .timeline-dot { background: #2f7a4a; border-color: #2f7a4a; }
-        .timeline-item.is-active .timeline-card { background: #e7f2e8; color: #174b32; box-shadow: inset 3px 0 #4b9b60; }
-        .timeline-item.is-active .timeline-sub { color: #527861; }
-
-        /* Results charts */
-        .bar-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .3rem; flex: 1; min-width: 0; height: 100%; }
-        .bar-stack { width: 70%; max-width: 26px; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column-reverse; background: #edf5e9; }
-    </style>
-</head>
-<body class="antialiased bg-[#eaf3eb] lg:p-5 selection:bg-[#d2f0b7] selection:text-[#123b2b]">
-
-<div class="max-w-[1480px] mx-auto min-h-screen lg:min-h-[calc(100vh-2.5rem)] flex flex-col lg:flex-row bg-[#fbfdfb] lg:rounded-[28px] overflow-hidden shadow-[0_24px_70px_rgba(27,69,44,.12)]">
-
-    <!-- ── Sidebar ── -->
-    <aside class="bg-[#e7f2e8] text-[#173f2f] border-b lg:border-b-0 lg:border-r border-[#d4e7d6] lg:w-64 shrink-0 flex flex-col">
-        <div class="flex items-center gap-2.5 px-5 h-16 lg:h-20">
-            <img src="static/logo.png" alt="EcoStream" class="h-9 w-auto shrink-0">
-            <div class="leading-tight">
-                <img src="static/wordmark.png" alt="EcoStream" class="h-6 w-auto mb-0.5">
-                <div class="text-[11px] text-[#527861]">Kiểm kê KNK cấp cơ sở</div>
-            </div>
-        </div>
-
-        <nav id="flowStepper" aria-label="Tiến trình kiểm kê" class="flex lg:flex-col gap-1 px-3 lg:pl-3 lg:pr-0 pb-3 lg:pb-0 lg:mt-4 overflow-x-auto">
-            <button type="button" id="stepBadge1" onclick="goToStep(1)" class="step-nav is-done">
-                <span class="step-num">1</span>
-                <span class="truncate">Thông tin cơ sở</span>
-            </button>
-            <button type="button" id="stepBadge2" onclick="goToStep(2)" class="step-nav is-done">
-                <span class="step-num">2</span>
-                <span class="truncate">Nạp chứng từ</span>
-            </button>
-            <button type="button" id="stepBadge3" onclick="goToStep(3)" class="step-nav is-done">
-                <span class="step-num">3</span>
-                <span class="truncate">Rà soát biểu Excel</span>
-            </button>
-            <button type="button" id="stepBadge4" onclick="goToStep(4)" class="step-nav is-active">
-                <span class="step-num">4</span>
-                <span class="truncate">Kết quả &amp; báo cáo</span>
-            </button>
-        </nav>
-
-        <div class="hidden lg:block mt-auto p-5 space-y-3">
-            <div class="rounded-2xl bg-white/75 border border-[#d4e7d6] p-4 text-xs leading-relaxed">
-                <div class="flex items-center gap-2 font-semibold text-[#2f7a4a]">
-                    <span class="w-2 h-2 rounded-full bg-[#4b9b60]"></span>
-                    Bản Demo Tương Tác
-                </div>
-                <p class="mt-1.5 text-[#527861]">Dữ liệu mẫu năm 2026 đã được tính sẵn. Bấm chọn từng bước để xem quy trình.</p>
-            </div>
-        </div>
-    </aside>
-
-    <!-- ── Main area ── -->
-    <div class="flex-1 min-w-0 flex flex-col">
-
-        <!-- Top bar -->
-        <header class="h-16 lg:h-20 px-4 sm:px-8 flex items-center justify-between gap-4 border-b border-[#e2f0db]/80">
-            <div class="min-w-0">
-                <p id="topbarStep" class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]">Bước 4 / 4</p>
-                <h1 id="topbarTitle" class="text-lg sm:text-xl font-bold tracking-tight text-[#091710] truncate">Kết quả &amp; báo cáo</h1>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <span class="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-[#d4e7d6] text-xs font-medium text-[#315b43] max-w-[280px] truncate">
-                    Nhà máy May & Năng lượng Hà Nam
-                </span>
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#e5f2e5] text-[11px] font-semibold text-[#2f7a4a]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#4b9b60]"></span>Demo 2026
-                </span>
-            </div>
-        </header>
-
-        <div class="flex-1 grid xl:grid-cols-[minmax(0,1fr)_300px] gap-6 p-4 sm:p-8">
-
-            <!-- Main Content: 4-Step Guided Flow -->
-            <main class="min-w-0 space-y-5">
-
-                <!-- Welcome hero -->
-                <section class="relative overflow-hidden rounded-3xl bg-white border border-[#e2f0db] p-6 sm:p-7 flex items-center gap-6">
-                    <div class="flex-1 min-w-0 space-y-2 relative z-10">
-                        <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-[#091710]">Xin chào! 🌱</h2>
-                        <p id="heroHint" class="text-sm text-[#2c4a3c] max-w-md">
-                            Đây là kết quả kiểm kê mẫu cho Nhà máy May & Năng lượng Hà Nam. Bạn có thể xem lại từng bước hoặc tải 3 hồ sơ đầu ra bên dưới.
-                        </p>
-                        <p class="text-xs text-[#6a8978]">Biểu mẫu theo CV 1790/VNL-P16 · Nghị định 06/2022/NĐ-CP</p>
-                    </div>
-                    <svg class="hidden sm:block w-44 h-32 shrink-0" viewBox="0 0 220 160" fill="none" aria-hidden="true">
-                        <circle cx="150" cy="70" r="62" fill="#edf5e9"/>
-                        <rect x="40" y="88" width="120" height="52" rx="6" fill="#003c33"/>
-                        <rect x="58" y="60" width="16" height="40" rx="3" fill="#2a5c47"/>
-                        <rect x="84" y="48" width="16" height="52" rx="3" fill="#2a5c47"/>
-                        <path d="M66 52c-6-10 4-18 10-12 2-10 16-8 14 2" stroke="#cce5c0" stroke-width="4" stroke-linecap="round"/>
-                        <rect x="56" y="104" width="18" height="14" rx="2" fill="#9fe870"/>
-                        <rect x="84" y="104" width="18" height="14" rx="2" fill="#9fe870"/>
-                        <rect x="112" y="104" width="18" height="14" rx="2" fill="#9fe870" opacity=".6"/>
-                        <path d="M176 120c0-26 14-44 34-50-2 24-14 44-34 50Z" fill="#9fe870"/>
-                        <path d="M176 120c6-16 14-28 26-38" stroke="#2a5c47" stroke-width="3" stroke-linecap="round"/>
-                        <rect x="20" y="138" width="190" height="6" rx="3" fill="#cce5c0"/>
-                    </svg>
-                </section>
-
-                <!-- STEP 1: FACILITY SURVEY GENERAL INFO -->
-                <section id="sectionStep1" class="hidden bg-white rounded-2xl border border-[#e2f0db] shadow-xs p-5 sm:p-7 space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[#e2f0db] pb-4">
-                        <div class="space-y-1">
-                            <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]">Bước 1 / 4 · Phiếu thu thập (CV 1790/VNL-P16)</p>
-                            <h2 class="text-lg sm:text-xl font-bold text-[#091710] tracking-tight">Thông tin cơ sở trước khi nạp chứng từ</h2>
-                            <p class="text-xs text-[#6a8978]">Dữ liệu mẫu đã điền sẵn cho sheet <span class="font-mono text-[#183026]">Thông tin chung</span>.</p>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#edf5e9] text-[#235f3a] border border-[#cce5c0] self-start">Đã điền mẫu</span>
-                    </div>
-
-                    <div class="rounded-xl border border-[#e2f0db] bg-[#f5f9f4]/60 p-4 space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#183026]">Người cung cấp thông tin</h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                            <div><span class="block text-[#6a8978] mb-1">Họ và tên</span><div class="px-3 py-2 rounded-lg bg-white border border-[#cce5c0] font-medium">Nguyễn Thu Trang</div></div>
-                            <div><span class="block text-[#6a8978] mb-1">Chức vụ / Bộ phận</span><div class="px-3 py-2 rounded-lg bg-white border border-[#cce5c0] font-medium">Phụ trách HSE / Kỹ thuật</div></div>
-                            <div><span class="block text-[#6a8978] mb-1">Điện thoại</span><div class="px-3 py-2 rounded-lg bg-white border border-[#cce5c0] font-medium font-mono">0912 345 678</div></div>
-                            <div><span class="block text-[#6a8978] mb-1">Email</span><div class="px-3 py-2 rounded-lg bg-white border border-[#cce5c0] font-medium">hse@ecogarment.vn</div></div>
-                        </div>
-                    </div>
-
-                    <div class="rounded-xl border border-[#e2f0db] bg-[#f5f9f4]/60 p-4 space-y-3">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#183026]">Phần I. Thông tin chung của cơ sở</h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                            <div class="sm:col-span-2"><span class="block text-[#6a8978] mb-1">1. Tên cơ sở</span><div class="px-3 py-2 rounded-lg bg-white border border-[#cce5c0] font-semibold text-[#091710]">Nhà máy May & Năng lượng Hà Nam</div></div>
-                            <div><span class="block text-[#6a8978] mb-1">Năm kiểm kê</span><div class="px-3 py-2 rounded-lg bg-white border border-[#cce5c0] font-mono font-semibold">2026</div></div>
-                            <div class="sm:col-span-2"><span class="block text-[#6a8978] mb-1">2. Doanh nghiệp chủ quản</span><div class="px-3 py-2 rounded-lg bg-white border border-[#cce5c0] font-medium">EcoGarment Vietnam JSC</div></div>
-                            <div><span class="block text-[#6a8978] mb-1">Ngành nghề SX/KD</span><div class="px-3 py-2 rounded-lg bg-white border border-[#cce5c0] font-medium">Dệt may & Năng lượng phụ trợ</div></div>
-                            <div class="sm:col-span-2"><span class="block text-[#6a8978] mb-1">3. Địa điểm thực hiện</span><div class="px-3 py-2 rounded-lg bg-white border border-[#cce5c0] font-medium">KCN Đồng Văn III, TX. Duy Tiên, Hà Nam</div></div>
-                            <div><span class="block text-[#6a8978] mb-1">Tình trạng hoạt động</span><div class="px-3 py-2 rounded-lg bg-white border border-[#cce5c0] font-medium">Đang hoạt động (từ 2018)</div></div>
-                        </div>
-                    </div>
-
-                    <div class="flex justify-end pt-2">
-                        <button type="button" onclick="goToStep(2)" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white gradient-brand shadow-xs transition">
-                            Tiếp tục: Nạp chứng từ →
-                        </button>
-                    </div>
-                </section>
-
-                <!-- STEP 2: UPLOAD DOCUMENTS -->
-                <section id="sectionStep2" class="hidden bg-white rounded-2xl border border-[#e2f0db] shadow-xs p-5 sm:p-7 space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[#e2f0db] pb-4">
-                        <div class="space-y-1">
-                            <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]">Bước 2 / 4 · Thu thập chứng từ</p>
-                            <h2 class="text-lg sm:text-xl font-bold text-[#091710] tracking-tight">Chứng từ đầu vào đã trích xuất</h2>
-                            <p class="text-xs text-[#6a8978]">Hệ thống đọc trực tiếp PDF có chữ, Excel, Word và CSV để đưa vào biểu khảo sát.</p>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#edf5e9] text-[#235f3a] border border-[#cce5c0] self-start">5 tệp hợp lệ</span>
-                    </div>
-
-                    <div id="inputFilesList" class="space-y-2.5"></div>
-
-                    <div class="flex items-center justify-between pt-2">
-                        <button type="button" onclick="goToStep(1)" class="px-4 py-2 rounded-xl text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition">
-                            ← Quay lại Bước 1
-                        </button>
-                        <button type="button" onclick="goToStep(3)" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white gradient-brand shadow-xs transition">
-                            Tiếp tục: Rà soát biểu Excel →
-                        </button>
-                    </div>
-                </section>
-
-                <!-- STEP 3: REVIEW SURVEY -->
-                <section id="sectionStep3" class="hidden bg-white rounded-2xl border border-[#e2f0db] shadow-xs p-5 sm:p-7 space-y-5">
-                    <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-[#e2f0db] pb-4">
-                        <div class="space-y-1">
-                            <p class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]">Bước 3 / 4 · Đối chiếu trước khi tính</p>
-                            <h2 class="text-lg sm:text-xl font-bold text-[#091710] tracking-tight">Rà soát số liệu biểu khảo sát</h2>
-                            <p class="text-xs text-[#6a8978]">Kiểm tra các dòng dữ liệu Scope 1 &amp; 2 đã được điền tự động vào <span class="font-mono text-[#183026]">Bang_khao_sat_da_dien.xlsx</span>.</p>
-                        </div>
-                        <a href="demo-assets/Bang_khao_sat_da_dien.xlsx" download class="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#235f3a] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition whitespace-nowrap self-start">
-                            ↓ Tải biểu khảo sát (.xlsx)
-                        </a>
-                    </div>
-
-                    <div class="overflow-x-auto rounded-xl border border-[#e2f0db]">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead>
-                                <tr class="bg-[#f5f9f4] text-[#2c4a3c] font-semibold border-b border-[#e2f0db] text-[11px]">
-                                    <th class="py-2.5 px-3">Mã dòng</th>
-                                    <th class="py-2.5 px-3">Nguồn phát thải</th>
-                                    <th class="py-2.5 px-3">Phạm vi</th>
-                                    <th class="py-2.5 px-3 text-right">Số lượng</th>
-                                    <th class="py-2.5 px-3">Đơn vị</th>
-                                </tr>
-                            </thead>
-                            <tbody id="reviewTableBody"></tbody>
-                        </table>
-                    </div>
-
-                    <div class="flex items-center justify-between pt-2">
-                        <button type="button" onclick="goToStep(2)" class="px-4 py-2 rounded-xl text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition">
-                            ← Quay lại Bước 2
-                        </button>
-                        <button type="button" onclick="goToStep(4)" class="px-5 py-2.5 rounded-xl text-sm font-semibold text-white gradient-brand shadow-xs transition">
-                            Xem kết quả &amp; báo cáo →
-                        </button>
-                    </div>
-                </section>
-
-                <!-- STEP 4: RESULTS & DELIVERABLES -->
-                <section id="sectionStep4" class="space-y-5">
-                    <div class="bg-white rounded-2xl border border-[#e2f0db] shadow-xs p-5 sm:p-7 space-y-6">
-
-                        <!-- Facility Header -->
-                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-4 border-b border-[#e2f0db]">
-                            <div>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold bg-[#edf5e9] text-[#235f3a] border border-[#cce5c0]">
-                                        Hoàn tất kiểm kê
-                                    </span>
-                                    <span class="text-xs text-[#6a8978] font-medium">Dệt may & Năng lượng phụ trợ</span>
-                                </div>
-                                <h2 class="text-xl font-bold text-[#091710] tracking-tight mt-1.5">
-                                    EcoGarment Vietnam JSC
-                                </h2>
-                                <p class="text-xs text-[#6a8978] mt-0.5">
-                                    Nhà máy May & Năng lượng Hà Nam • Năm 2026
-                                </p>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-md bg-[#f5f9f4] text-[#2c4a3c] font-mono text-[11px] border border-[#e2f0db]">demo_full_2026</span>
-                        </div>
-
-                        <div class="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950" role="status">
-                            Bản kiểm kê giới hạn <b>Phạm vi 1 &amp; Phạm vi 2</b> từ dữ liệu mẫu 2026. Môi chất lạnh, nước thải và Phạm vi 3 chưa tính trong phiên bản hiện tại.
-                        </div>
-
-                        <!-- 4 Clean Metric Cards -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                            <div class="min-w-0 p-4 rounded-xl bg-[#e8f4e8] border border-[#cfe4d0] text-[#173f2f] flex flex-col justify-between">
-                                <span class="text-[11px] font-semibold uppercase tracking-wider text-[#2f7a4a]">Tổng phát thải</span>
-                                <div class="my-2 flex items-baseline gap-1.5 flex-wrap">
-                                    <span id="resTotal" class="text-2xl sm:text-[26px] font-bold font-mono tracking-tight">7,586.37</span>
-                                    <span class="text-xs font-medium text-[#527861]">tCO₂e</span>
-                                </div>
-                                <span class="text-[11px] font-mono text-[#527861]">95% CI: 7,169 – 8,004 tCO₂e</span>
-                            </div>
-
-                            <div class="min-w-0 p-4 rounded-xl bg-[#f5f9f4] border border-[#cce5c0] flex flex-col justify-between">
-                                <span class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]">Phạm vi 1 · Trực tiếp</span>
-                                <div class="my-2 flex items-baseline gap-1.5 flex-wrap">
-                                    <span id="resScope1" class="text-2xl sm:text-[26px] font-bold font-mono tracking-tight text-[#091710]">7,113.22</span>
-                                    <span class="text-xs font-medium text-[#2c4a3c]">tCO₂e</span>
-                                </div>
-                                <span class="text-[11px] text-[#6a8978]">Than, nhiên liệu cố định &amp; di động</span>
-                            </div>
-
-                            <div class="min-w-0 p-4 rounded-xl bg-white border border-[#e2f0db] flex flex-col justify-between">
-                                <span class="text-[11px] font-semibold uppercase tracking-wider text-[#4b8059]">Phạm vi 2 · Gián tiếp</span>
-                                <div class="my-2 flex items-baseline gap-1.5 flex-wrap">
-                                    <span id="resScope2" class="text-2xl sm:text-[26px] font-bold font-mono tracking-tight text-[#091710]">473.16</span>
-                                    <span class="text-xs font-medium text-[#2c4a3c]">tCO₂e</span>
-                                </div>
-                                <span class="text-[11px] text-[#6a8978]">Điện mua lưới EVN (0.7221 kgCO₂e/kWh)</span>
-                            </div>
-
-                            <div class="min-w-0 p-4 rounded-xl bg-white border border-[#e2f0db] flex flex-col justify-between">
-                                <div class="flex items-center justify-between gap-2">
-                                    <span class="text-[11px] font-semibold uppercase tracking-wider text-[#6a8978]">Độ tin cậy</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#dff0d9] text-[#235f3a]">Hạng A</span>
-                                </div>
-                                <div class="my-2">
-                                    <span class="text-2xl sm:text-[26px] font-bold font-mono tracking-tight text-[#091710]">92.4%</span>
-                                </div>
-                                <span class="text-[11px] text-[#6a8978]">Đầy đủ 12 tháng chứng từ</span>
-                            </div>
-                        </div>
-
-                        <!-- Charts: monthly emissions + scope share -->
-                        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_220px] gap-4">
-                            <div class="rounded-2xl bg-[#f7faf7] border border-[#e0ece0] p-4 min-w-0">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <h3 class="text-sm font-bold text-[#091710] whitespace-nowrap">Phát thải theo tháng</h3>
-                                    <div class="flex items-center gap-3 text-[11px] text-[#2c4a3c] whitespace-nowrap">
-                                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#2f7a4a]"></span>Scope 1</span>
-                                        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-[#a8d987]"></span>Scope 2</span>
-                                    </div>
-                                </div>
-                                <div id="monthlyChart" class="mt-3 h-44 flex items-end gap-1.5" role="img" aria-label="Biểu đồ phát thải theo tháng"></div>
-                            </div>
-                            <div class="rounded-2xl bg-[#f7faf7] border border-[#e0ece0] p-4 flex flex-col items-center justify-center gap-3">
-                                <h3 class="text-sm font-bold text-[#091710] self-start">Tỷ trọng phạm vi</h3>
-                                <div id="scopeDonut" class="relative w-36 h-36" role="img" aria-label="Tỷ trọng Scope 1 và Scope 2"></div>
-                                <div id="scopeDonutLegend" class="w-full space-y-1 text-[11px] text-[#2c4a3c]"></div>
-                            </div>
-                        </div>
-
-                        <!-- Deliverables -->
-                        <div class="pt-4 border-t border-[#e2f0db] space-y-3">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                                <h3 class="text-xs font-bold uppercase tracking-wider text-[#183026]">4. Tải hồ sơ &amp; báo cáo</h3>
-                                <span class="text-[11px] text-[#6a8978]">Bản dự thảo — cần rà soát trước khi nộp</span>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                <a href="demo-assets/Bang_khao_sat_da_dien.xlsx" download class="p-3.5 rounded-xl bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition text-left flex flex-col justify-between gap-1.5">
-                                    <div class="text-xs font-bold text-[#235f3a] flex items-center justify-between gap-1">
-                                        <span>Biểu khảo sát</span><span aria-hidden="true">↓</span>
-                                    </div>
-                                    <div class="text-[11px] text-[#2c4a3c] truncate">Bang_khao_sat_da_dien.xlsx</div>
-                                </a>
-
-                                <a href="demo-assets/GHGs_inventory_da_tinh.xlsx" download class="p-3.5 rounded-xl bg-white hover:bg-[#f7faf7] border border-[#e0ece0] transition text-left flex flex-col justify-between gap-1.5">
-                                    <div class="text-xs font-bold text-[#091710] flex items-center justify-between gap-1">
-                                        <span>Workbook kiểm kê</span><span aria-hidden="true">↓</span>
-                                    </div>
-                                    <div class="text-[11px] text-[#6a8978] truncate">GHGs_inventory_da_tinh.xlsx</div>
-                                </a>
-
-                                <a href="demo-assets/Bao_cao_kiem_ke_KNK.docx" download class="p-3.5 rounded-xl bg-white hover:bg-[#f7faf7] border border-[#e0ece0] transition text-left flex flex-col justify-between gap-1.5">
-                                    <div class="text-xs font-bold text-[#091710] flex items-center justify-between gap-1">
-                                        <span>Báo cáo Word</span><span aria-hidden="true">↓</span>
-                                    </div>
-                                    <div class="text-[11px] text-[#6a8978] truncate">Bao_cao_kiem_ke_KNK.docx</div>
-                                </a>
-                            </div>
-                        </div>
-
-                        <!-- Collapsible Clean Details Table -->
-                        <div class="pt-4 border-t border-[#e2f0db]">
-                            <button type="button" onclick="toggleDetailsTable()" class="w-full flex items-center justify-between text-xs font-semibold text-[#183026] hover:text-[#235f3a] py-1.5">
-                                <span>Chi tiết hoạt động đã tính (504 dòng · hiển thị 24 dòng mẫu)</span>
-                                <span id="detailsToggleIcon" class="text-[#6a8978]">▼ Xem chi tiết</span>
-                            </button>
-
-                            <div id="detailsTableWrapper" class="hidden mt-3 overflow-x-auto rounded-xl border border-[#e2f0db]">
-                                <table class="w-full text-left border-collapse text-xs">
-                                    <thead>
-                                        <tr class="bg-[#f5f9f4] text-[#2c4a3c] font-semibold border-b border-[#e2f0db] text-[11px]">
-                                            <th class="py-2.5 px-3">Mã</th>
-                                            <th class="py-2.5 px-3">Nguồn phát thải</th>
-                                            <th class="py-2.5 px-3">Phạm vi</th>
-                                            <th class="py-2.5 px-3 text-right">Lượng hoạt động</th>
-                                            <th class="py-2.5 px-3 text-right">Hệ số EF</th>
-                                            <th class="py-2.5 px-3 text-right">tCO₂e</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="calculationsTableBody"></tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        <!-- Bottom Navigation -->
-                        <div class="pt-4 border-t border-[#e2f0db] flex flex-wrap items-center gap-2">
-                            <button type="button" onclick="goToStep(1)" class="px-3 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition">← Bước 1: Thông tin</button>
-                            <button type="button" onclick="goToStep(2)" class="px-3 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition">← Bước 2: Chứng từ</button>
-                            <button type="button" onclick="goToStep(3)" class="px-3 py-2 rounded-lg text-xs font-semibold text-[#2c4a3c] bg-[#f6faf6] hover:bg-[#eaf4ea] border border-[#d4e7d6] transition">← Bước 3: Rà soát</button>
-                        </div>
-
-                    </div>
-                </section>
-
-            </main>
-
-            <!-- ── Right panel: progress timeline + reminders ── -->
-            <aside class="hidden xl:flex flex-col gap-5">
-                <section class="rounded-3xl bg-white border border-[#e2f0db] p-5">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-sm font-bold text-[#091710]">Tiến trình kiểm kê</h3>
-                        <span id="sideProgressText" class="text-[11px] font-semibold text-[#2a5c47] bg-[#edf5e9] px-2 py-0.5 rounded-full">4/4</span>
-                    </div>
-                    <ol class="mt-4 relative border-l-2 border-dashed border-[#cce5c0] ml-2 space-y-4">
-                        <li id="timelineStep1" onclick="goToStep(1)" class="timeline-item is-done"><span class="timeline-dot"></span><div class="timeline-card"><div class="font-semibold">Thông tin cơ sở</div><div class="timeline-sub">Phiếu thông tin chung</div></div></li>
-                        <li id="timelineStep2" onclick="goToStep(2)" class="timeline-item is-done"><span class="timeline-dot"></span><div class="timeline-card"><div class="font-semibold">Nạp chứng từ</div><div class="timeline-sub">PDF có chữ, Excel, Word, CSV</div></div></li>
-                        <li id="timelineStep3" onclick="goToStep(3)" class="timeline-item is-done"><span class="timeline-dot"></span><div class="timeline-card"><div class="font-semibold">Rà soát biểu Excel</div><div class="timeline-sub">Sửa, bổ sung ô còn trống</div></div></li>
-                        <li id="timelineStep4" onclick="goToStep(4)" class="timeline-item is-active"><span class="timeline-dot"></span><div class="timeline-card"><div class="font-semibold">Kết quả &amp; báo cáo</div><div class="timeline-sub">Scope 1/2, tải 3 tệp</div></div></li>
-                    </ol>
-                </section>
-
-                <section class="rounded-3xl bg-white border border-[#e2f0db] p-5 space-y-3">
-                    <h3 class="text-sm font-bold text-[#091710]">Lưu ý khi dùng</h3>
-                    <div class="flex gap-3 text-xs text-[#2c4a3c]">
-                        <span class="w-8 h-8 rounded-xl bg-[#edf5e9] text-[#235f3a] flex items-center justify-center shrink-0 font-bold">PDF</span>
-                        <p>Chỉ đọc <b>PDF có chữ</b> (hóa đơn điện tử). PDF scan cần nhập tay ở bước 3.</p>
-                    </div>
-                    <div class="flex gap-3 text-xs text-[#2c4a3c]">
-                        <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center shrink-0 font-bold">!</span>
-                        <p>Sinh khối, chất thải, LNG… chưa có hệ số riêng nên được ghi <b>CHƯA TÍNH</b>, không cộng vào tổng.</p>
-                    </div>
-                    <div class="flex gap-3 text-xs text-[#2c4a3c]">
-                        <span class="w-8 h-8 rounded-xl bg-[#edf5e9] text-[#235f3a] flex items-center justify-center shrink-0 font-bold">✓</span>
-                        <p>Kết quả là <b>bản dự thảo</b>, cần đối chiếu chứng từ gốc trước khi nộp.</p>
-                    </div>
-                </section>
-            </aside>
-
-        </div><!-- /grid -->
-
-        <footer class="px-8 py-4 text-center text-xs text-[#6a8978]">
-            EcoStream · Kiểm kê khí nhà kính cấp cơ sở (NĐ 06/2022/NĐ-CP) · Bản Demo Tĩnh
-        </footer>
-    </div><!-- /main area -->
-</div><!-- /app frame -->
-
-<script>
-const DEMO = {"facility_info": {"company": "EcoGarment Vietnam JSC", "facility": "Nhà máy May & Năng lượng Hà Nam", "address": "KCN Đồng Văn III, TX. Duy Tiên, Hà Nam", "sector": "Dệt may & Năng lượng phụ trợ", "year": 2026, "contact_name": "Nguyễn Thu Trang", "contact_role": "Phụ trách HSE / Kỹ thuật", "contact_phone": "0912 345 678", "contact_email": "hse@ecogarment.vn", "legal_rep": "Trần Văn Minh — Giám đốc Nhà máy", "operating_status": "Đang hoạt động (từ 2018)"}, "kpi": {"scope1_tco2e": 7113.22, "scope2_tco2e": 473.16, "total_tco2e": 7586.37, "ci_lower": 7169.12, "ci_upper": 8003.62, "reliability": "A", "confidence_pct": 92.4, "total_rows": 504, "monthly": [{"month": 1, "s1": 531.31, "s2": 32.67}, {"month": 2, "s1": 542.49, "s2": 30.4}, {"month": 3, "s1": 553.66, "s2": 35.09}, {"month": 4, "s1": 564.83, "s2": 37.77}, {"month": 5, "s1": 576.01, "s2": 42.17}, {"month": 6, "s1": 587.18, "s2": 46.79}, {"month": 7, "s1": 598.35, "s2": 48.74}, {"month": 8, "s1": 609.53, "s2": 47.8}, {"month": 9, "s1": 620.7, "s2": 42.68}, {"month": 10, "s1": 631.87, "s2": 38.63}, {"month": 11, "s1": 643.05, "s2": 35.89}, {"month": 12, "s1": 654.22, "s2": 34.52}], "sample_rows": [{"id": "SURVEY-0001", "source": "Than trộn (antraxit + bitum) tháng 01/2026", "scope": "Scope 1", "qty": 18850.0, "unit": "kg", "ef": 2.42, "tco2e": 45.617}, {"id": "SURVEY-0002", "source": "Than trộn (antraxit + bitum) tháng 02/2026", "scope": "Scope 1", "qty": 19200.0, "unit": "kg", "ef": 2.42, "tco2e": 46.464}, {"id": "SURVEY-0003", "source": "Than trộn (antraxit + bitum) tháng 03/2026", "scope": "Scope 1", "qty": 19550.0, "unit": "kg", "ef": 2.42, "tco2e": 47.311}, {"id": "SURVEY-0004", "source": "Than trộn (antraxit + bitum) tháng 04/2026", "scope": "Scope 1", "qty": 19900.0, "unit": "kg", "ef": 2.42, "tco2e": 48.158}, {"id": "SURVEY-0005", "source": "Than trộn (antraxit + bitum) tháng 05/2026", "scope": "Scope 1", "qty": 20250.0, "unit": "kg", "ef": 2.42, "tco2e": 49.005}, {"id": "SURVEY-0006", "source": "Than trộn (antraxit + bitum) tháng 06/2026", "scope": "Scope 1", "qty": 20600.0, "unit": "kg", "ef": 2.42, "tco2e": 49.852}, {"id": "SURVEY-0007", "source": "Than trộn (antraxit + bitum) tháng 07/2026", "scope": "Scope 1", "qty": 20950.0, "unit": "kg", "ef": 2.42, "tco2e": 50.699}, {"id": "SURVEY-0008", "source": "Than trộn (antraxit + bitum) tháng 08/2026", "scope": "Scope 1", "qty": 21300.0, "unit": "kg", "ef": 2.42, "tco2e": 51.546}, {"id": "SURVEY-0009", "source": "Than trộn (antraxit + bitum) tháng 09/2026", "scope": "Scope 1", "qty": 21650.0, "unit": "kg", "ef": 2.42, "tco2e": 52.393}, {"id": "SURVEY-0010", "source": "Than trộn (antraxit + bitum) tháng 10/2026", "scope": "Scope 1", "qty": 22000.0, "unit": "kg", "ef": 2.42, "tco2e": 53.24}, {"id": "SURVEY-0011", "source": "Than trộn (antraxit + bitum) tháng 11/2026", "scope": "Scope 1", "qty": 22350.0, "unit": "kg", "ef": 2.42, "tco2e": 54.087}, {"id": "SURVEY-0012", "source": "Than trộn (antraxit + bitum) tháng 12/2026", "scope": "Scope 1", "qty": 22700.0, "unit": "kg", "ef": 2.42, "tco2e": 54.934}, {"id": "SURVEY-0013", "source": "Than bitum tháng 01/2026", "scope": "Scope 1", "qty": 24450.0, "unit": "kg", "ef": 2.42, "tco2e": 59.169}, {"id": "SURVEY-0014", "source": "Than bitum tháng 02/2026", "scope": "Scope 1", "qty": 24900.0, "unit": "kg", "ef": 2.42, "tco2e": 60.258}, {"id": "SURVEY-0015", "source": "Than bitum tháng 03/2026", "scope": "Scope 1", "qty": 25350.0, "unit": "kg", "ef": 2.42, "tco2e": 61.347}, {"id": "SURVEY-0016", "source": "Than bitum tháng 04/2026", "scope": "Scope 1", "qty": 25800.0, "unit": "kg", "ef": 2.42, "tco2e": 62.436}, {"id": "SURVEY-0017", "source": "Than bitum tháng 05/2026", "scope": "Scope 1", "qty": 26250.0, "unit": "kg", "ef": 2.42, "tco2e": 63.525}, {"id": "SURVEY-0018", "source": "Than bitum tháng 06/2026", "scope": "Scope 1", "qty": 26700.0, "unit": "kg", "ef": 2.42, "tco2e": 64.614}, {"id": "SURVEY-0019", "source": "Than bitum tháng 07/2026", "scope": "Scope 1", "qty": 27150.0, "unit": "kg", "ef": 2.42, "tco2e": 65.703}, {"id": "SURVEY-0020", "source": "Than bitum tháng 08/2026", "scope": "Scope 1", "qty": 27600.0, "unit": "kg", "ef": 2.42, "tco2e": 66.792}, {"id": "SURVEY-0021", "source": "Than bitum tháng 09/2026", "scope": "Scope 1", "qty": 28050.0, "unit": "kg", "ef": 2.42, "tco2e": 67.881}, {"id": "SURVEY-0022", "source": "Than bitum tháng 10/2026", "scope": "Scope 1", "qty": 28500.0, "unit": "kg", "ef": 2.42, "tco2e": 68.97}, {"id": "SURVEY-0023", "source": "Than bitum tháng 11/2026", "scope": "Scope 1", "qty": 28950.0, "unit": "kg", "ef": 2.42, "tco2e": 70.059}, {"id": "SURVEY-0024", "source": "Than bitum tháng 12/2026", "scope": "Scope 1", "qty": 29400.0, "unit": "kg", "ef": 2.42, "tco2e": 71.148}]}, "input_files": [{"name": "Hóa đơn điện EVN tháng 1 (PDF)", "filename": "electricity_month_01.pdf", "type": "PDF", "records": 1, "scope": "Scope 2", "desc": "Hóa đơn điện tử có lớp chữ (text-layer) tháng 01/2026"}, {"name": "Dữ liệu điện tháng 2–12 (CSV)", "filename": "electricity_months_02_12.csv", "type": "CSV", "records": 11, "scope": "Scope 2", "desc": "Bảng kê tiêu thụ điện năng lưới EVN 11 tháng còn lại"}, {"name": "Nhiên liệu đốt cố định (Excel)", "filename": "fuel_stationary.xlsx", "type": "XLSX", "records": 36, "scope": "Scope 1", "desc": "Than trộn, dầu Diesel & gas LPG cho lò hơi, máy phát"}, {"name": "Nhiên liệu di động (Word)", "filename": "fuel_mobile.docx", "type": "DOCX", "records": 24, "scope": "Scope 1", "desc": "Xăng & Diesel cho đội xe tải vận chuyển và xe nâng"}, {"name": "Dữ liệu tổng hợp 2026 (Excel)", "filename": "du_lieu_gia_lap_full_2026.xlsx", "type": "XLSX", "records": 12, "scope": "Scope 1 & 2", "desc": "Bảng tổng hợp đối chiếu chứng từ 12 tháng năm 2026"}], "output_files": [{"title": "Biểu khảo sát", "filename": "Bang_khao_sat_da_dien.xlsx", "type": "XLSX", "primary": true}, {"title": "Workbook kiểm kê", "filename": "GHGs_inventory_da_tinh.xlsx", "type": "XLSX", "primary": false}, {"title": "Báo cáo Word", "filename": "Bao_cao_kiem_ke_KNK.docx", "type": "DOCX", "primary": false}]};
-
-const STEP_META = {
-    1: { title: 'Thông tin cơ sở', hint: 'Thông tin chung của cơ sở được điền sẵn vào biểu khảo sát theo CV 1790/VNL-P16.' },
-    2: { title: 'Nạp chứng từ', hint: '5 tệp chứng từ mẫu (PDF, CSV, Excel, Word) đã được đọc và trích xuất số liệu hoạt động.' },
-    3: { title: 'Rà soát biểu Excel', hint: 'Kiểm tra lại các dòng dữ liệu Scope 1 & 2 trước khi hệ thống chạy tính toán phát thải.' },
-    4: { title: 'Kết quả & báo cáo', hint: 'Đây là kết quả kiểm kê mẫu cho ' + DEMO.facility_info.facility + '. Bạn có thể xem lại từng bước hoặc tải 3 hồ sơ đầu ra bên dưới.' },
-};
-
-function goToStep(step) {
-    for (let s = 1; s <= 4; s++) {
-        const sec = document.getElementById('sectionStep' + s);
-        const nav = document.getElementById('stepBadge' + s);
-        const tl  = document.getElementById('timelineStep' + s);
-        if (sec) sec.classList.toggle('hidden', s !== step);
-        if (nav) {
-            nav.classList.toggle('is-active', s === step);
-            nav.classList.toggle('is-done', s !== step);
-        }
-        if (tl) {
-            tl.classList.toggle('is-active', s === step);
-            tl.classList.toggle('is-done', s !== step);
-        }
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --err-ink: #991b1b;
     }
-    document.getElementById('topbarStep').textContent = `Bước ${step} / 4`;
-    document.getElementById('topbarTitle').textContent = STEP_META[step].title;
-    document.getElementById('heroHint').textContent = STEP_META[step].hint;
-    document.getElementById('sideProgressText').textContent = `${step}/4`;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-}
 
-function toggleDetailsTable() {
-    const wrap = document.getElementById('detailsTableWrapper');
-    const icon = document.getElementById('detailsToggleIcon');
-    const isHidden = wrap.classList.toggle('hidden');
-    icon.textContent = isHidden ? '▼ Xem chi tiết' : '▲ Thu gọn';
-}
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html { scroll-behavior: smooth; font-size: 16px; }
 
-function renderInputFiles() {
-    const el = document.getElementById('inputFilesList');
-    el.innerHTML = DEMO.input_files.map(f => `
-        <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#f5f9f4] border border-[#e2f0db]">
-            <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-[#dff0d9] text-[#235f3a]">${f.type}</span>
-                    <span class="text-xs font-semibold text-[#091710] truncate">${f.name}</span>
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(180deg, #e5f2e6 0%, #f3f9f3 50%, #e7f2e8 100%);
+      color: var(--ink-2);
+      line-height: 1.42;
+      min-height: 100vh;
+    }
+
+    .font-mono {
+      font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ── Mobile Frame ── */
+    .shell {
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      background: var(--canvas);
+      min-height: 100vh;
+      box-shadow: 0 0 60px rgba(23, 63, 47, 0.12);
+      position: relative;
+    }
+
+    @media (min-width: 500px) {
+      body { padding: 18px 12px; }
+      .shell {
+        border-radius: 30px;
+        overflow: clip;
+        border: 1px solid var(--hairline);
+      }
+    }
+
+    /* ── Sticky Top Bar ── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(251, 253, 251, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--hairline-soft);
+    }
+
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand img.mark { width: 26px; height: 26px; object-fit: contain; }
+    .brand img.word { height: 16px; width: auto; display: block; }
+    .brand-fb { font-weight: 800; font-size: 0.95rem; color: var(--forest-deep); }
+
+    .nav-pills {
+      display: flex;
+      gap: 4px;
+    }
+
+    .npill {
+      width: 28px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: #fff;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .npill.active {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: #fff;
+      transform: scale(1.06);
+    }
+
+    .npill.done {
+      background: var(--leaf-soft);
+      border-color: #b7ddb1;
+      color: var(--forest-deep);
+    }
+
+    .prog-track { height: 3px; background: var(--hairline-soft); }
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--forest), var(--forest-mid), #8ad673);
+      transition: width 0.12s ease-out;
+    }
+
+    /* ── HERO (Ultra Compact) ── */
+    .hero {
+      padding: 26px 18px 24px;
+      text-align: center;
+      background:
+        radial-gradient(circle at 85% 12%, rgba(185, 229, 162, 0.5) 0%, transparent 45%),
+        radial-gradient(circle at 12% 85%, rgba(224, 242, 254, 0.55) 0%, transparent 45%),
+        linear-gradient(180deg, #eef7ee 0%, #fbfdfb 100%);
+      border-bottom: 1px solid var(--hairline-soft);
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--hairline);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--forest);
+    }
+
+    .hero h1 {
+      margin: 12px 0 6px;
+      font-size: 1.55rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .hero h1 span { color: var(--forest); }
+
+    .hero-sub {
+      margin: 0 auto 14px;
+      font-size: 12.5px;
+      color: var(--body);
+      max-width: 310px;
+    }
+
+    .flow-chips {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .fchip {
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid var(--hairline);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--ink);
+      box-shadow: 0 2px 8px rgba(23, 49, 38, 0.05);
+    }
+
+    .farrow { color: var(--forest-mid); font-weight: 900; font-size: 12px; }
+
+    .cta-scroll {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: var(--forest);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 8px 22px rgba(47, 122, 74, 0.26);
+    }
+
+    .bounce { display: inline-block; animation: bDown 1.4s infinite; }
+    @keyframes bDown {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(4px); }
+    }
+
+    .hero-law {
+      margin-top: 11px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* ── STEP FRAME ── */
+    .frame {
+      padding: 22px 15px 26px;
+      border-bottom: 1px solid var(--hairline-soft);
+      scroll-margin-top: 52px;
+    }
+
+    .frame:nth-of-type(even) { background: #f7fbf7; }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .frame.in-view .reveal { opacity: 1; transform: translateY(0); }
+    .frame.in-view .d1 { transition-delay: 0.08s; }
+    .frame.in-view .d2 { transition-delay: 0.18s; }
+
+    /* Compact Step Header */
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .step-num-big {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--forest);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(47, 122, 74, 0.25);
+    }
+
+    .step-num-big.ai {
+      background: linear-gradient(135deg, #0284c7, #2f7a4a);
+    }
+
+    .step-head h2 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .step-tagline {
+      margin: 2px 0 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--forest);
+    }
+
+    /* ── Visual UI Mockup Card ── */
+    .ui-card {
+      background: #fff;
+      border: 1px solid var(--hairline);
+      border-radius: 18px;
+      box-shadow: 0 10px 28px rgba(23, 49, 38, 0.08);
+      overflow: hidden;
+    }
+
+    .ui-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: #e7f2e8;
+      border-bottom: 1px solid var(--hairline);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+
+    .dots { display: flex; gap: 4px; }
+    .dots span { width: 6px; height: 6px; border-radius: 50%; background: #b5d5b9; }
+    .dots span:first-child { background: var(--forest-mid); }
+
+    .ui-body { padding: 12px; }
+
+    /* ── Visual Coachmark Pointer (Floating Tooltip with Arrow) ── */
+    .coach {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: #173f2f;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(23, 63, 47, 0.24);
+      position: relative;
+      margin-bottom: 9px;
+      animation: floatSoft 2.4s ease-in-out infinite;
+    }
+
+    .coach::after {
+      content: "";
+      position: absolute;
+      bottom: -5px;
+      left: 18px;
+      width: 10px;
+      height: 10px;
+      background: #173f2f;
+      transform: rotate(45deg);
+    }
+
+    .coach.ai { background: #0369a1; }
+    .coach.ai::after { background: #0369a1; }
+
+    .coach.bottom {
+      margin-bottom: 0;
+      margin-top: 9px;
+    }
+
+    .coach.bottom::after {
+      bottom: auto;
+      top: -5px;
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2.5px); }
+    }
+
+    /* Animated Tap Hand */
+    .tap-hand {
+      display: inline-block;
+      animation: tapPulse 1.3s ease-in-out infinite;
+    }
+    @keyframes tapPulse {
+      0%, 100% { transform: scale(1) translateY(0); }
+      50% { transform: scale(1.16) translateY(-2px); }
+    }
+
+    /* ── Step 1: Auto-fill Form + Sync Arrow ── */
+    .mini-fields {
+      display: grid;
+      grid-template-columns: 1fr 84px;
+      gap: 7px;
+    }
+
+    .mfield {
+      background: var(--surface-soft);
+      border: 1px solid #cce5c0;
+      border-radius: 10px;
+      padding: 7px 9px;
+    }
+
+    .mfield.full { grid-column: 1 / -1; }
+    .mfield label { display: block; font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .mfield .val { font-size: 12px; font-weight: 800; color: var(--ink); margin-top: 1px; }
+
+    .frame.in-view .flash-fill {
+      animation: fillGlow 1.1s ease 0.3s 1;
+    }
+    @keyframes fillGlow {
+      0% { background: var(--surface-soft); }
+      50% { background: #d8f3c5; border-color: var(--forest); }
+      100% { background: var(--surface-soft); }
+    }
+
+    .sync-pill {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-tint);
+      border: 1px dashed #8bc48a;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--forest-deep);
+    }
+
+    /* ── Step 2: Interactive 3 Sectors ── */
+    .sector-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .sbtn {
+      padding: 9px 4px;
+      border-radius: 11px;
+      border: 1.5px solid #cce5c0;
+      background: var(--surface-soft);
+      color: var(--forest-deep);
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .sbtn.active {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(47, 122, 74, 0.25);
+    }
+
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .echip {
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--leaf-soft);
+      color: var(--forest-deep);
+      border: 1px solid #b8ddb4;
+    }
+
+    .dept-list { display: flex; flex-direction: column; gap: 6px; }
+
+    .dept-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline-soft);
+      font-size: 11.5px;
+    }
+
+    .dept-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .dept-row b { color: var(--ink); display: block; font-size: 11.5px; }
+    .dept-row span { color: var(--body); font-size: 11px; }
+
+    /* ── Step 3: Upload + Live Privacy Mask ── */
+    .gap-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .gstat {
+      flex: 1;
+      padding: 7px 8px;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .gstat.ok { background: var(--leaf-soft); color: var(--forest-deep); }
+    .gstat.ai { background: var(--ai-cell); color: var(--ai-ink); border: 1px solid var(--ai-border); }
+
+    .redact-stage {
+      background: #1b2822;
+      border-radius: 13px;
+      padding: 10px;
+      color: #fff;
+    }
+
+    .redact-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 6px;
+    }
+
+    .redact-top span { font-size: 11px; font-weight: 800; color: var(--leaf); }
+
+    .mask-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(185, 229, 162, 0.55);
+      background: var(--forest);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .inv-card {
+      background: #fff;
+      color: #111827;
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 11px;
+    }
+
+    .inv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 0;
+    }
+
+    .secret {
+      position: relative;
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      overflow: hidden;
+      transition: color 0.3s ease;
+    }
+
+    .secret::before {
+      content: "■ ĐÃ CHE";
+      position: absolute;
+      inset: 0;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 8.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .redact-stage.masked .secret::before { transform: scaleX(1); }
+
+    .inv-keep {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      background: #ecfdf5;
+      border: 1.5px solid #4ade80;
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      color: #14532d;
+      font-size: 11px;
+    }
+
+    /* ── Step 4: Excel Review + 1-Tap Approve + Auditor ── */
+    .rtable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      border: 1px solid var(--hairline-soft);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .rtable th {
+      background: var(--surface-soft);
+      padding: 6px 8px;
+      text-align: left;
+      font-size: 10px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--hairline-soft);
+    }
+
+    .rtable td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--hairline-soft);
+    }
+
+    .rtable tr:last-child td { border-bottom: 0; }
+
+    .val-chip {
+      display: inline-block;
+      padding: 3px 7px;
+      border-radius: 6px;
+      font-weight: 800;
+      font-size: 11px;
+    }
+
+    .val-chip.ai { background: var(--ai-cell); color: var(--ai-ink); border: 1px solid var(--ai-border); }
+    .val-chip.ok { background: var(--leaf-soft); color: var(--forest-deep); border: 1px solid #9fd49a; }
+    .val-chip.warn { background: var(--warn-cell); color: var(--warn-ink); border: 1px solid var(--warn-border); }
+
+    .btn-ok {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--ai-dot);
+      background: var(--ai-bg);
+      color: var(--ai-ink);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn-ok.done {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: #fff;
+    }
+
+    .auditor-bar {
+      margin-top: 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      color: var(--err-ink);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    /* ── Step 5: KPI + Chart + 3 Downloads ── */
+    .kpi-top {
+      background: linear-gradient(135deg, #e7f4e7 0%, #f4faf3 100%);
+      border: 1px solid #c7e2c8;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .kpi-big-num {
+      font-size: 1.65rem;
+      font-weight: 900;
+      color: var(--ink);
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+
+    .grade-pill {
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: var(--forest);
+      color: #fff;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .scope-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .sbox {
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline-soft);
+      border-radius: 11px;
+      padding: 8px 10px;
+    }
+
+    .sbox-lbl { font-size: 10px; font-weight: 700; color: var(--muted); }
+    .sbox-val { font-size: 13.5px; font-weight: 800; color: var(--ink); margin-top: 1px; }
+
+    .chart-box {
+      background: #f7faf7;
+      border: 1px solid #e0ece0;
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+
+    .bars {
+      height: 92px;
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .bcol {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 3px;
+    }
+
+    .btrack {
+      width: 100%;
+      max-width: 16px;
+      height: 74px;
+      border-radius: 5px;
+      background: #edf5e9;
+      display: flex;
+      flex-direction: column-reverse;
+      overflow: hidden;
+    }
+
+    .bseg { width: 100%; transition: height 0.85s cubic-bezier(0.22, 1, 0.36, 1); }
+    .blbl { font-size: 9px; color: var(--muted); font-weight: 700; }
+
+    .ai-tip {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--ai-bg);
+      border: 1px solid #bae6fd;
+      font-size: 11.5px;
+      color: var(--ai-ink);
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .dl-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 3px;
+      padding: 9px 6px;
+      border-radius: 11px;
+      background: var(--surface-soft);
+      border: 1px solid var(--hairline);
+      text-decoration: none;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .dl-btn.primary {
+      background: #e6f4e6;
+      border-color: #a9d9ab;
+      color: var(--forest-deep);
+    }
+
+    .dl-btn span.ext {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* ── Footer ── */
+    .foot {
+      padding: 20px 16px 28px;
+      text-align: center;
+      background: linear-gradient(180deg, #fbfdfb 0%, #e7f2e8 100%);
+    }
+
+    .foot-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      background: var(--forest);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .foot-sub {
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="top">
+
+    <!-- ── Sticky Bar ── -->
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <img src="static/logo.png" alt="EcoStream" class="mark" onerror="this.style.display='none'" />
+          <img src="static/wordmark.png" alt="EcoStream" class="word"
+               onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+          <span class="brand-fb" style="display:none;">EcoStream</span>
+        </div>
+        <nav class="nav-pills" aria-label="5 bước">
+          <a href="#b1" class="npill" data-s="1">1</a>
+          <a href="#b2" class="npill" data-s="2">2</a>
+          <a href="#b3" class="npill" data-s="3">3</a>
+          <a href="#b4" class="npill" data-s="4">4</a>
+          <a href="#b5" class="npill" data-s="5">5</a>
+        </nav>
+      </div>
+      <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+    </header>
+
+    <!-- ── HERO ── -->
+    <section class="hero" data-frame="0">
+      <div class="hero-tag">🌱 EcoStream · Xem thử nhanh</div>
+      <h1>Tính lượng khí thải nhà máy<br />chỉ trong <span>5 bước</span></h1>
+      <p class="hero-sub">Lướt xuống để xem &amp; chạm thử đúng quy trình trên web chính thức.</p>
+
+      <div class="flow-chips">
+        <span class="fchip">✨ AI đọc hóa đơn</span>
+        <span class="farrow">→</span>
+        <span class="fchip">✅ Bạn duyệt lại</span>
+        <span class="farrow">→</span>
+        <span class="fchip">🧮 Máy tự tính</span>
+      </div>
+
+      <a href="#b1" class="cta-scroll">
+        <span>Vuốt xem ngay</span>
+        <span class="bounce">↓</span>
+      </a>
+      <div class="hero-law">Đúng mẫu báo cáo Nhà nước · Dành cho 2.441 cơ sở phải kê khai</div>
+    </section>
+
+    <!-- ══ BƯỚC 1 ══ -->
+    <section class="frame" id="b1" data-frame="1">
+      <div class="step-head reveal">
+        <div class="step-num-big">1</div>
+        <div>
+          <h2>Điền thông tin nhà máy</h2>
+          <p class="step-tagline">Điền 1 lần → Tự ghi sẵn vào cả 3 file báo cáo</p>
+        </div>
+      </div>
+
+      <div class="reveal d1">
+        <div class="coach">⚡ Điền đúng mẫu báo cáo Nhà nước</div>
+        <div class="ui-card">
+          <div class="ui-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>Bước 1/5 · Thông tin nhà máy</span>
+            <span style="color:var(--forest);">✓ Tự lưu</span>
+          </div>
+          <div class="ui-body">
+            <div class="mini-fields">
+              <div class="mfield flash-fill">
+                <label>Tên nhà máy *</label>
+                <div class="val">Nhà máy May Hà Nam</div>
+              </div>
+              <div class="mfield flash-fill">
+                <label>Năm *</label>
+                <div class="val font-mono">2026</div>
+              </div>
+              <div class="mfield full flash-fill">
+                <label>Ngành sản xuất</label>
+                <div class="val">Sản xuất Dệt may</div>
+              </div>
+            </div>
+            <div class="sync-pill">
+              <span>🔗 Tự chuyển sang bước sau</span>
+              <span>Không cần gõ lại</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ BƯỚC 2 ══ -->
+    <section class="frame" id="b2" data-frame="2">
+      <div class="step-head reveal">
+        <div class="step-num-big ai">2</div>
+        <div>
+          <h2>Tìm xem nhà máy xả thải từ đâu</h2>
+          <p class="step-tagline">Chọn ngành → AI báo ngay cần thu hóa đơn gì</p>
+        </div>
+      </div>
+
+      <div class="reveal d1">
+        <div class="coach ai"><span class="tap-hand">👆</span> Chạm thử đổi ngành bên dưới!</div>
+        <div class="ui-card">
+          <div class="ui-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>Bước 2/5 · Hỏi đáp tìm nguồn thải</span>
+            <span style="color:var(--ai-ink);" id="s2Count">5 nguồn thải</span>
+          </div>
+          <div class="ui-body">
+            <div class="sector-row">
+              <button type="button" class="sbtn active" onclick="pickSector('TEXTILE', this)">🧵 Dệt</button>
+              <button type="button" class="sbtn" onclick="pickSector('PLASTIC', this)">♻️ Nhựa</button>
+              <button type="button" class="sbtn" onclick="pickSector('FOOD', this)">❄️ Thực phẩm</button>
+            </div>
+            <div class="chip-wrap" id="s2Chips"></div>
+            <div class="dept-list" id="s2Depts"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ BƯỚC 3 ══ -->
+    <section class="frame" id="b3" data-frame="3">
+      <div class="step-head reveal">
+        <div class="step-num-big ai">3</div>
+        <div>
+          <h2>Tải hóa đơn &amp; Che thông tin kín</h2>
+          <p class="step-tagline">Che tên công ty, mã số thuế trước khi AI đọc ảnh</p>
+        </div>
+      </div>
+
+      <div class="reveal d1">
+        <div class="ui-card">
+          <div class="ui-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>Bước 3/5 · Tải hóa đơn lên</span>
+            <span style="color:var(--forest);">5 file</span>
+          </div>
+          <div class="ui-body">
+            <div class="gap-row">
+              <div class="gstat ok">✓ 4 file Excel/PDF đọc ngay</div>
+              <div class="gstat ai">📷 1 ảnh chụp (AI đọc)</div>
+            </div>
+
+            <div class="redact-stage" id="redactStage">
+              <div class="redact-top">
+                <span>🛡️ Bôi đen thông tin cần giữ kín</span>
+                <button type="button" class="mask-btn" id="maskBtn" onclick="toggleMask()">
+                  <span class="tap-hand">👆</span> Xem ảnh gốc
+                </button>
+              </div>
+              <div class="inv-card">
+                <div class="inv-row" style="border-bottom:1px dashed #cbd5e1; padding-bottom:5px; margin-bottom:4px;">
+                  <b>HÓA ĐƠN MUA DẦU</b>
+                  <span class="font-mono">15/06/2026</span>
                 </div>
-                <p class="text-[11px] text-[#6a8978] mt-1">${f.desc}</p>
-            </div>
-            <div class="text-right shrink-0">
-                <div class="text-xs font-bold font-mono text-[#2f7a4a]">${f.records} dòng</div>
-                <a href="demo-assets/${f.filename}" download class="text-[11px] text-[#4b8059] hover:underline">Tải mẫu ↓</a>
-            </div>
-        </div>
-    `).join('');
-}
-
-function renderTables() {
-    const rows = DEMO.kpi.sample_rows || [];
-    document.getElementById('reviewTableBody').innerHTML = rows.slice(0, 12).map(r => `
-        <tr class="border-b border-[#e2f0db]/60 hover:bg-[#f7faf7]">
-            <td class="py-2 px-3 font-mono text-[#6a8978]">${r.id}</td>
-            <td class="py-2 px-3 font-medium text-[#091710]">${r.source}</td>
-            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#edf5e9] text-[#235f3a]">${r.scope}</span></td>
-            <td class="py-2 px-3 text-right font-mono">${Number(r.qty).toLocaleString('en-US')}</td>
-            <td class="py-2 px-3 text-[#6a8978]">${r.unit}</td>
-        </tr>
-    `).join('');
-
-    document.getElementById('calculationsTableBody').innerHTML = rows.map(r => `
-        <tr class="border-b border-[#e2f0db]/60 hover:bg-[#f7faf7]">
-            <td class="py-2 px-3 font-mono text-[#6a8978]">${r.id}</td>
-            <td class="py-2 px-3 font-medium text-[#091710]">${r.source}</td>
-            <td class="py-2 px-3"><span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-[#edf5e9] text-[#235f3a]">${r.scope}</span></td>
-            <td class="py-2 px-3 text-right font-mono">${Number(r.qty).toLocaleString('en-US')} ${r.unit}</td>
-            <td class="py-2 px-3 text-right font-mono text-[#6a8978]">${r.ef}</td>
-            <td class="py-2 px-3 text-right font-mono font-semibold text-[#235f3a]">${r.tco2e.toFixed(3)}</td>
-        </tr>
-    `).join('');
-}
-
-function renderCharts() {
-    const monthly = DEMO.kpi.monthly || [];
-    const maxVal = Math.max(...monthly.map(m => m.s1 + m.s2), 1);
-    const chartEl = document.getElementById('monthlyChart');
-    chartEl.innerHTML = monthly.map(m => {
-        const s1Pct = (m.s1 / maxVal) * 100;
-        const s2Pct = (m.s2 / maxVal) * 100;
-        const total = (m.s1 + m.s2).toFixed(1);
-        return `
-            <div class="bar-col" title="Tháng ${m.month}: ${total} tCO₂e (S1: ${m.s1}, S2: ${m.s2})">
-                <div class="bar-stack" style="height: 128px;">
-                    <div style="height: ${s1Pct.toFixed(1)}%; background: #2f7a4a;"></div>
-                    <div style="height: ${s2Pct.toFixed(1)}%; background: #a8d987;"></div>
+                <div class="inv-row">
+                  <span>Công ty:</span>
+                  <span class="secret font-mono">EcoGarment JSC</span>
                 </div>
-                <span class="text-[10px] font-mono text-[#6a8978]">T${m.month}</span>
+                <div class="inv-row">
+                  <span>Mã số thuế:</span>
+                  <span class="secret font-mono">0700 812 945</span>
+                </div>
+                <div class="inv-row">
+                  <span>Số TK:</span>
+                  <span class="secret font-mono">1903 4567 8901</span>
+                </div>
+                <div class="inv-keep">
+                  <span>✨ AI chỉ đọc số liệu: Dầu DO</span>
+                  <span class="font-mono">4,200 lít</span>
+                </div>
+              </div>
             </div>
-        `;
-    }).join('');
-
-    const s1 = DEMO.kpi.scope1_tco2e;
-    const s2 = DEMO.kpi.scope2_tco2e;
-    const sum = s1 + s2 || 1;
-    const p1 = (s1 / sum) * 100;
-    const p2 = 100 - p1;
-    const r = 52;
-    const c = 2 * Math.PI * r;
-    const d1 = (p1 / 100) * c;
-
-    document.getElementById('scopeDonut').innerHTML = `
-        <svg viewBox="0 0 140 140" class="w-full h-full -rotate-90">
-            <circle cx="70" cy="70" r="${r}" fill="none" stroke="#a8d987" stroke-width="18" />
-            <circle cx="70" cy="70" r="${r}" fill="none" stroke="#2f7a4a" stroke-width="18"
-                stroke-dasharray="${d1.toFixed(1)} ${c.toFixed(1)}" />
-        </svg>
-        <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span class="text-sm font-bold font-mono text-[#091710]">${p1.toFixed(1)}%</span>
-            <span class="text-[10px] text-[#6a8978]">Scope 1</span>
+          </div>
         </div>
-    `;
+        <div class="coach bottom">🔒 Thông tin công ty được che kín · AI chỉ nhìn thấy số lít dầu</div>
+      </div>
+    </section>
 
-    document.getElementById('scopeDonutLegend').innerHTML = `
-        <div class="flex items-center justify-between">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#2f7a4a]"></span>Scope 1</span>
-            <span class="font-mono font-semibold">${p1.toFixed(1)}%</span>
+    <!-- ══ BƯỚC 4 ══ -->
+    <section class="frame" id="b4" data-frame="4">
+      <div class="step-head reveal">
+        <div class="step-num-big">4</div>
+        <div>
+          <h2>Kiểm tra số liệu &amp; Tự bắt lỗi sai</h2>
+          <p class="step-tagline">Bấm duyệt số AI đọc · Tự báo khi số liệu bất thường</p>
         </div>
-        <div class="flex items-center justify-between">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#a8d987]"></span>Scope 2</span>
-            <span class="font-mono font-semibold">${p2.toFixed(1)}%</span>
-        </div>
-    `;
-}
+      </div>
 
-renderInputFiles();
-renderTables();
-renderCharts();
-</script>
+      <div class="reveal d1">
+        <div class="coach ai"><span class="tap-hand">👆</span> Bấm nút "Duyệt" trên dòng màu xanh!</div>
+        <div class="ui-card">
+          <div class="ui-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>Bước 4/5 · Kiểm tra bảng số liệu</span>
+            <span id="s4Status" style="color:var(--ai-ink);">1 ô chờ duyệt</span>
+          </div>
+          <div class="ui-body">
+            <table class="rtable">
+              <thead>
+                <tr>
+                  <th>Nhiên liệu / Điện</th>
+                  <th>Số lượng</th>
+                  <th>Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><b>Than lò hơi · T1</b></td>
+                  <td><span class="val-chip font-mono">18,850 kg</span></td>
+                  <td style="color:var(--forest); font-weight:800;">✓ Từ Excel</td>
+                </tr>
+                <tr>
+                  <td><b>Dầu chạy máy · T6</b></td>
+                  <td><span class="val-chip ai font-mono" id="aiValChip">4,200 lít</span></td>
+                  <td>
+                    <button type="button" class="btn-ok" id="btnApprove" onclick="approveCell()">
+                      👆 Duyệt
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td><b>Tiền điện · T7</b></td>
+                  <td><span class="val-chip warn font-mono">67,498 MWh?</span></td>
+                  <td style="color:var(--warn-ink); font-weight:800;">⚠ Xem lại</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="auditor-bar">
+              <span>🚨</span>
+              <span>Cảnh báo: Điện tháng 7 cao gấp 1.000 lần (có thể nhầm đơn vị!)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ BƯỚC 5 ══ -->
+    <section class="frame" id="b5" data-frame="5">
+      <div class="step-head reveal">
+        <div class="step-num-big">5</div>
+        <div>
+          <h2>Xem kết quả &amp; Tải 3 file báo cáo</h2>
+          <p class="step-tagline">Máy tự tính lượng khí thải · Tải thử file mẫu thật ngay</p>
+        </div>
+      </div>
+
+      <div class="reveal d1">
+        <div class="ui-card">
+          <div class="ui-bar">
+            <div class="dots"><span></span><span></span><span></span></div>
+            <span>EcoGarment JSC · 2026</span>
+            <span style="color:var(--forest);">✓ Hoàn tất</span>
+          </div>
+          <div class="ui-body">
+            <div class="kpi-top">
+              <div>
+                <div class="sbox-lbl" style="color:var(--forest); text-transform:uppercase;">Tổng lượng khí thải cả năm</div>
+                <div class="kpi-big-num font-mono"><span data-count="7586.37">0.00</span> <span style="font-size:12px; font-weight:700; color:var(--muted);">tấn CO₂</span></div>
+              </div>
+              <div class="grade-pill">Tin cậy cao<br /><span class="font-mono" style="font-size:10px; opacity:.9;">92.4%</span></div>
+            </div>
+
+            <div class="scope-split">
+              <div class="sbox">
+                <div class="sbox-lbl">Đốt nhiên liệu (93.8%)</div>
+                <div class="sbox-val font-mono"><span data-count="7113.22">0.00</span> tấn</div>
+              </div>
+              <div class="sbox">
+                <div class="sbox-lbl">Dùng điện lưới (6.2%)</div>
+                <div class="sbox-val font-mono"><span data-count="473.16">0.00</span> tấn</div>
+              </div>
+            </div>
+
+            <div class="chart-box">
+              <div class="chart-head">
+                <span>Khí thải từng tháng</span>
+                <span style="font-weight:700; color:var(--muted);">
+                  <span style="color:#2f7a4a;">■</span> Nhiên liệu &nbsp;<span style="color:#8cd06c;">■</span> Điện
+                </span>
+              </div>
+              <div class="bars" id="barsWrap"></div>
+            </div>
+
+            <div class="ai-tip">
+              ✨ <b>AI gợi ý:</b> Lò hơi than chiếm tới 93.8% khí thải → Nên chuyển dần sang củi/viên nén gỗ để giảm thải mạnh nhất.
+            </div>
+
+            <div class="dl-grid">
+              <a href="demo-assets/Bang_khao_sat_da_dien.xlsx" download class="dl-btn primary">
+                <span>📊</span>
+                <span>Bảng số liệu</span>
+                <span class="ext font-mono">.xlsx ↓</span>
+              </a>
+              <a href="demo-assets/GHGs_inventory_da_tinh.xlsx" download class="dl-btn">
+                <span>📈</span>
+                <span>File tính toán</span>
+                <span class="ext font-mono">.xlsx ↓</span>
+              </a>
+              <a href="demo-assets/Bao_cao_kiem_ke_KNK.docx" download class="dl-btn">
+                <span>📄</span>
+                <span>Báo cáo Word</span>
+                <span class="ext font-mono">.docx ↓</span>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div class="coach bottom"><span class="tap-hand">👆</span> Chạm vào 3 ô trên để tải xem file báo cáo mẫu thật!</div>
+      </div>
+    </section>
+
+    <!-- ── FOOTER ── -->
+    <footer class="foot">
+      <a href="#top" class="foot-btn">↑ Xem lại từ Bước 1</a>
+      <div class="foot-sub">EcoStream · Inno-Inspiration USTH 2026</div>
+    </footer>
+  </div>
+
+  <script>
+    // ── Step 2 Data ──
+    const SECTORS = {
+      TEXTILE: {
+        count: '5 nguồn thải',
+        chips: ['🔥 Lò hơi đốt nhiên liệu', '🚜 Xe nâng, xe tải', '⚡ Điện lưới EVN', '💨 Hơi mua ngoài', '💧 Xử lý nước thải'],
+        depts: [
+          { ico: '🧾', name: 'Kế toán', txt: 'Hóa đơn điện, hơi mua ngoài, than/dầu' },
+          { ico: '⚙️', name: 'Kỹ thuật', txt: 'Sổ theo dõi lò hơi & nước thải' }
+        ]
+      },
+      PLASTIC: {
+        count: '4 nguồn thải',
+        chips: ['⚡ Điện lưới EVN', '☀️ Điện mặt trời', '❄️ Máy làm lạnh (gas)', '🔌 Máy phát dự phòng'],
+        depts: [
+          { ico: '🧾', name: 'Kế toán', txt: 'Hóa đơn điện 3 ca, điện mái nhà' },
+          { ico: '🔧', name: 'Bảo trì', txt: 'Phiếu nạp gas máy làm lạnh' }
+        ]
+      },
+      FOOD: {
+        count: '4 nguồn thải',
+        chips: ['🔥 Lò hơi dùng gas', '❄️ Kho lạnh bảo quản', '🚚 Xe tải đông lạnh', '💧 Trạm nước thải'],
+        depts: [
+          { ico: '🧾', name: 'Kế toán', txt: 'Hóa đơn điện, gas lò hơi, dầu xe tải' },
+          { ico: '🧊', name: 'Kỹ thuật lạnh', txt: 'Phiếu nạp gas kho lạnh & nước thải' }
+        ]
+      }
+    };
+
+    function pickSector(code, btn) {
+      document.querySelectorAll('.sbtn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const d = SECTORS[code];
+      document.getElementById('s2Count').textContent = d.count;
+      document.getElementById('s2Chips').innerHTML = d.chips.map(c => `<span class="echip">${c}</span>`).join('');
+      document.getElementById('s2Depts').innerHTML = d.depts.map(x => `
+        <div class="dept-row">
+          <div class="dept-ico">${x.ico}</div>
+          <div><b>${x.name}</b><span>${x.txt}</span></div>
+        </div>
+      `).join('');
+    }
+
+    // ── Step 3: Privacy Mask Toggle & Auto-trigger ──
+    let maskAutoPlayed = false;
+    function toggleMask() {
+      const stage = document.getElementById('redactStage');
+      const btn = document.getElementById('maskBtn');
+      const isMasked = stage.classList.toggle('masked');
+      btn.innerHTML = isMasked ? '👁️ Xem gốc' : '🛡️ Che lại';
+    }
+
+    // ── Step 4: 1-Tap Approve ──
+    let approved = false;
+    function approveCell() {
+      approved = !approved;
+      const chip = document.getElementById('aiValChip');
+      const btn = document.getElementById('btnApprove');
+      const st = document.getElementById('s4Status');
+      chip.className = `val-chip font-mono ${approved ? 'ok' : 'ai'}`;
+      btn.className = `btn-ok ${approved ? 'done' : ''}`;
+      btn.textContent = approved ? '✓ Đã duyệt' : '👆 Duyệt';
+      st.textContent = approved ? '✓ Đã duyệt hết' : '1 ô chờ duyệt';
+      st.style.color = approved ? 'var(--forest)' : 'var(--ai-ink)';
+    }
+
+    // ── Step 5: Monthly Chart + Count-up ──
+    const MONTHLY = [
+      [1, 531.3, 32.7], [2, 542.5, 30.4], [3, 553.7, 35.1], [4, 564.8, 37.8],
+      [5, 576.0, 42.2], [6, 587.2, 46.8], [7, 598.4, 48.7], [8, 609.5, 47.8],
+      [9, 620.7, 42.7], [10, 631.9, 38.6], [11, 643.1, 35.9], [12, 654.2, 34.5]
+    ];
+
+    function initBars() {
+      const max = Math.max(...MONTHLY.map(x => x[1] + x[2]));
+      document.getElementById('barsWrap').innerHTML = MONTHLY.map(([m, s1, s2]) => `
+        <div class="bcol">
+          <div class="btrack">
+            <div class="bseg" data-h="${(s1 / max * 100).toFixed(1)}%" style="height:0%; background:#2f7a4a;"></div>
+            <div class="bseg" data-h="${(s2 / max * 100).toFixed(1)}%" style="height:0%; background:#a8d987;"></div>
+          </div>
+          <span class="blbl font-mono">T${m}</span>
+        </div>
+      `).join('');
+    }
+
+    let step5Done = false;
+    function runStep5Anim() {
+      if (step5Done) return;
+      step5Done = true;
+      document.querySelectorAll('#barsWrap .bseg').forEach((el, i) => {
+        setTimeout(() => { el.style.height = el.dataset.h; }, 50 + i * 25);
+      });
+      document.querySelectorAll('[data-count]').forEach(el => {
+        const target = parseFloat(el.dataset.count);
+        const start = performance.now();
+        function step(now) {
+          const t = Math.min(1, (now - start) / 850);
+          const cur = target * (1 - Math.pow(1 - t, 3));
+          el.textContent = cur.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    // ── Scroll Observers ──
+    const pills = document.querySelectorAll('.npill');
+    const revObs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('in-view');
+        if (e.target.id === 'b3' && !maskAutoPlayed) {
+          maskAutoPlayed = true;
+          setTimeout(() => {
+            document.getElementById('redactStage').classList.add('masked');
+            document.getElementById('maskBtn').innerHTML = '👁️ Xem gốc';
+          }, 450);
+        }
+        if (e.target.id === 'b5') runStep5Anim();
+      });
+    }, { threshold: 0.22 });
+
+    document.querySelectorAll('.frame').forEach(f => revObs.observe(f));
+
+    const actObs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        const n = Number(e.target.dataset.frame || 0);
+        pills.forEach(p => {
+          const s = Number(p.dataset.s);
+          p.classList.toggle('active', s === n);
+          p.classList.toggle('done', n > 0 && s < n);
+        });
+      });
+    }, { rootMargin: '-30% 0px -50% 0px', threshold: 0.01 });
+
+    document.querySelectorAll('[data-frame]').forEach(f => actObs.observe(f));
+
+    window.addEventListener('scroll', () => {
+      const d = document.documentElement;
+      const pct = (window.scrollY / Math.max(1, d.scrollHeight - window.innerHeight)) * 100;
+      document.getElementById('progFill').style.width = Math.min(100, Math.max(0, pct)).toFixed(1) + '%';
+    }, { passive: true });
+
+    pickSector('TEXTILE', document.querySelector('.sbtn'));
+    initBars();
+  </script>
 </body>
 </html>
