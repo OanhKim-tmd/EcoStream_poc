@@ -200,3 +200,153 @@ AUDIT_EXPLANATION_JSON_SCHEMA = {
     },
     "required": ["explanations"],
 }
+
+
+# ── Feature 5: AI Scoping Wizard (Guided Onboarding) ─────────────────────────
+SectorCode = Literal["TEXTILE_DYEING", "PLASTICS_RUBBER", "FOOD_BEVERAGE", "OTHER"]
+SurveySheetName = Literal[
+    "Thông tin chung", "1.1", "1.2", "1.3", "1.4", "2.1", "2.2", "Biện pháp giảm thiểu"
+]
+
+
+class ScopingAnswers(BaseModel):
+    """Input từ biểu mẫu 3 tầng của doanh nghiệp."""
+    facility_name: str = Field(max_length=250)
+    is_in_2441_list: bool = True
+    sector_code: SectorCode = "TEXTILE_DYEING"
+    free_description: str = Field(default="", max_length=1200)
+    # Tầng 2: 5 câu Có/Không dùng chung
+    has_stationary_combustion: bool = False
+    stationary_fuels: List[str] = Field(default_factory=list, max_length=12)
+    has_mobile_combustion: bool = False
+    has_purchased_steam: bool = False
+    has_rooftop_solar: bool = False
+    has_refrigerants: bool = False
+    has_onsite_wastewater: bool = False
+    # Tầng 3: Đặc thù ngành (key-value linh hoạt)
+    sector_details: dict[str, str] = Field(default_factory=dict)
+
+
+class DetectedSource(BaseModel):
+    source_id: str = Field(max_length=60)
+    scope: Literal["Scope 1", "Scope 2", "Scope 3"] = "Scope 1"
+    category: str = Field(max_length=80)
+    label_vi: str = Field(max_length=200)
+    priority: Confidence = "medium"
+    suggested_factor_id: str = Field(default="custom_pending", max_length=60)
+    expected_unit: str = Field(default="", max_length=40)
+    survey_sheet: SurveySheetName = "1.1"
+    requires_user_confirmation: bool = True
+    technical_note: str = Field(default="", max_length=400)
+
+    _prio = field_validator("priority", mode="before")(_coerce_confidence)
+
+
+class ChecklistItem(BaseModel):
+    source_id: str = Field(max_length=60)
+    document_name: str = Field(max_length=250)
+    accepted_formats: List[str] = Field(default_factory=lambda: ["pdf", "jpg", "xlsx"], max_length=6)
+    if_missing_guide: str = Field(default="", max_length=400)
+
+
+class DepartmentChecklist(BaseModel):
+    department: str = Field(max_length=120)
+    items: List[ChecklistItem] = Field(default_factory=list, max_length=15)
+
+
+class ExcelTemplateConfig(BaseModel):
+    enabled_tabs: List[SurveySheetName] = Field(
+        default_factory=lambda: ["Thông tin chung", "2.1", "Biện pháp giảm thiểu"]
+    )
+    hidden_tabs: List[str] = Field(default_factory=list, max_length=10)
+
+
+class ScopingWizardResult(BaseModel):
+    ai_disclaimer: str = AI_DISCLAIMER
+    sector_code: SectorCode = "OTHER"
+    technical_standard: str = Field(default="TT38_2023_BCT", max_length=60)
+    report_template: str = Field(default="MAU_06_PL2_ND06_ND119", max_length=60)
+    deadline: str = Field(default="2027-03-31", max_length=20)
+    detected_sources: List[DetectedSource] = Field(default_factory=list, max_length=25)
+    department_checklists: List[DepartmentChecklist] = Field(default_factory=list, max_length=6)
+    excel_template_config: ExcelTemplateConfig = Field(default_factory=ExcelTemplateConfig)
+    ai_confidence_notes: List[str] = Field(default_factory=list, max_length=8)
+
+
+def scoping_wizard_json_schema(factor_ids: list[str]) -> dict:
+    """JSON Schema gửi cho Gemini responseSchema / Groq json_object."""
+    sheets = ["Thông tin chung", "1.1", "1.2", "1.3", "1.4", "2.1", "2.2", "Biện pháp giảm thiểu"]
+    return {
+        "type": "object",
+        "properties": {
+            "sector_code": {
+                "type": "string",
+                "enum": ["TEXTILE_DYEING", "PLASTICS_RUBBER", "FOOD_BEVERAGE", "OTHER"],
+            },
+            "technical_standard": {"type": "string"},
+            "report_template": {"type": "string"},
+            "deadline": {"type": "string", "description": "YYYY-MM-DD"},
+            "detected_sources": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "source_id": {"type": "string"},
+                        "scope": {"type": "string", "enum": ["Scope 1", "Scope 2", "Scope 3"]},
+                        "category": {"type": "string"},
+                        "label_vi": {"type": "string"},
+                        "priority": {"type": "string", "enum": ["high", "medium", "low"]},
+                        "suggested_factor_id": {
+                            "type": "string",
+                            "enum": factor_ids + ["custom_pending"],
+                        },
+                        "expected_unit": {"type": "string"},
+                        "survey_sheet": {"type": "string", "enum": sheets},
+                        "requires_user_confirmation": {"type": "boolean"},
+                        "technical_note": {"type": "string"},
+                    },
+                    "required": [
+                        "source_id", "scope", "category", "label_vi", "priority",
+                        "suggested_factor_id", "expected_unit", "survey_sheet",
+                        "requires_user_confirmation", "technical_note",
+                    ],
+                },
+            },
+            "department_checklists": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "department": {"type": "string"},
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {
+                                    "source_id": {"type": "string"},
+                                    "document_name": {"type": "string"},
+                                    "accepted_formats": {"type": "array", "items": {"type": "string"}},
+                                    "if_missing_guide": {"type": "string"},
+                                },
+                                "required": ["source_id", "document_name", "accepted_formats", "if_missing_guide"],
+                            },
+                        },
+                    },
+                    "required": ["department", "items"],
+                },
+            },
+            "excel_template_config": {
+                "type": "object",
+                "properties": {
+                    "enabled_tabs": {"type": "array", "items": {"type": "string", "enum": sheets}},
+                    "hidden_tabs": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["enabled_tabs", "hidden_tabs"],
+            },
+            "ai_confidence_notes": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": [
+            "sector_code", "technical_standard", "report_template", "deadline",
+            "detected_sources", "department_checklists", "excel_template_config", "ai_confidence_notes",
+        ],
+    }

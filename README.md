@@ -8,10 +8,11 @@
 
 Luồng khảo sát chính:
 
-1. Tải chứng từ lên giao diện web và khai báo doanh nghiệp, cơ sở, năm báo cáo.
-2. EcoStream nhận dạng một số dòng dữ liệu hoạt động từ định dạng được hỗ trợ, tạo bản sao biểu khảo sát và ghi lại tệp đã/chưa dùng cùng cảnh báo.
-3. Người dùng rà soát, bổ sung hoặc sửa biểu khảo sát trong giao diện/tệp Excel.
-4. Chạy tính toán từ biểu đã rà soát và tải xuống workbook kiểm kê cùng báo cáo Word dự thảo.
+1. **Bước 1 — Thông tin cơ sở:** Khai báo tên cơ sở, năm kiểm kê, doanh nghiệp chủ quản và thông tin liên hệ.
+2. **Bước 2 — Nguồn phát thải:** Chọn nhóm ngành và thiết bị phát thải để nhận checklist chứng từ theo phòng ban (có thể bỏ qua).
+3. **Bước 3 — Nạp chứng từ:** Đối chiếu danh sách dữ liệu còn thiếu, tải chứng từ lên giao diện web để trích xuất bản nháp.
+4. **Bước 4 — Rà soát biểu Excel:** Kiểm tra, bổ sung hoặc sửa trực tiếp các ô trong biểu khảo sát và duyệt các ô do AI đề xuất.
+5. **Bước 5 — Kết quả & báo cáo:** Tính phát thải Scope 1/2, xem biểu đồ và tải xuống biểu khảo sát, workbook kiểm kê cùng báo cáo Word dự thảo.
 
 Phạm vi tính hiện thực hiện là **một phần các nguồn Scope 1 và Scope 2 được ánh xạ giữa biểu khảo sát và workbook kiểm kê**. Không coi các ô không có dữ liệu là số 0; ứng dụng không tự suy diễn lượng tiêu thụ, không nội suy tháng thiếu và không tự tính mức giảm nhẹ/hạn ngạch khi thiếu dữ liệu, phương pháp và bằng chứng cần thiết.
 
@@ -53,6 +54,7 @@ Nguyên tắc: **AI đề xuất, người dùng duyệt, Python tính.** Mã n�
 | 2 | Chuẩn hóa nhiên liệu & đơn vị | Python nhận dạng trước; chỉ dòng chưa rõ mới hỏi AI. AI chỉ được chọn `factor_id` có trong `ecostream/factors/database.py` hoặc `unknown`, và chỉ trích quy cách in trên chứng từ (vd. "bình 12kg"); **Python làm phép nhân**. |
 | 3 | Nhận xét & khuyến nghị cho báo cáo Word | AI chỉ nhận số liệu Python đã tính (không có tên, địa chỉ doanh nghiệp). Python soát mọi con số trong văn bản; câu có số lạ bị loại. Mục 5 của báo cáo Word gắn nhãn "AI soạn, cần rà soát". |
 | 4 | Kiểm tra dữ liệu bất thường | Luật Python (thiếu tháng, giá trị 0 bất thường, tăng/giảm đột biến so với trung vị, lệch ~1000 lần, lệch đơn vị, dòng chưa nhận dạng) **luôn chạy**, kể cả khi tắt AI. AI chỉ viết lại câu cảnh báo, không được thêm/bớt cảnh báo. |
+| 5 | Tư vấn định hướng & Checklist đầu vào (Bước 2 — AI Scoping Wizard) | Biểu mẫu rẽ nhánh 3 tầng cho 3 ngành trọng điểm (Dệt may, Nhựa/Cao su, Thực phẩm) qua `POST /api/ai/scoping-wizard`. AI đề xuất nguồn phát thải, checklist chứng từ theo phòng ban (kèm hướng dẫn khi thiếu dữ liệu 2025–2026) và cấu hình rút gọn tab Excel, đồng thời đồng bộ danh mục kiểm tra dữ liệu còn thiếu sang Bước 3; Python hậu kiểm `factor_id` và tự fallback sang bộ quy tắc chuẩn khi tắt AI. |
 
 Ràng buộc trong luồng:
 
@@ -170,7 +172,7 @@ Các tài liệu tham khảo pháp lý/đào tạo trước đây nằm trong `d
 ```text
 ecostream/                 Ứng dụng Python: web, khảo sát, tính toán, ingestion, báo cáo
   app/                     FastAPI và giao diện tĩnh (static/vendor/: CSS và phông chữ đóng gói sẵn)
-  ai/                      Lớp AI tùy chọn: provider, schemas, 4 tính năng, prompts/ tiếng Việt
+  ai/                      Lớp AI tùy chọn: provider, schemas, 5 tính năng (gồm scoping_wizard), prompts/ tiếng Việt
   ingestion/               Đọc/chuyển đổi chứng từ (MarkItDown, pypdf) và biểu mẫu khảo sát
   orchestrator/            survey_pipeline.py: luồng khảo sát; ai_pipeline.py: nối AI vào luồng; state.py: workspace theo run
   reporting/               Tạo workbook/báo cáo
